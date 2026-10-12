@@ -22,7 +22,10 @@ public class AnimalAI : NetworkBehaviour
     [SerializeField] private float maxHealth = 60f;
     [SerializeField] private float walkSpeed = 1.7f;
     [SerializeField] private float runSpeed = 4.6f;
-    [SerializeField] private float turnSpeedDegPerSec = 240f;
+    [Tooltip("Kecepatan putar maksimum (derajat/detik). Dipakai untuk NavMeshAgent.angularSpeed DAN fallback raycast. "
+        + "Prefab punya nilai 360 yang membuat hewan berbalik hampir seketika seperti berputar di poros — "
+        + "terlihat tidak wajar saat wandering. 110 deg/s kira-kira setara beruang berbalik badan dengan wajar.")]
+    [SerializeField] private float turnSpeedDegPerSec = 110f;
 
     [Header("Perilaku pasif (prey)")]
     [SerializeField] private bool isPredator = false;
@@ -41,6 +44,14 @@ public class AnimalAI : NetworkBehaviour
     [Header("Deteksi")]
     [SerializeField] private float detectIntervalSeconds = 0.3f;
 
+    [Header("Koreksi ketinggian ke tanah asli")]
+    [Tooltip("Seberapa sering offset ketinggian dihitung ulang (detik).")]
+    [SerializeField] private float groundOffsetIntervalSeconds = 0.4f;
+    [Tooltip("Batas perubahan offset tiap hitung ulang, supaya hewan tidak melompat saat kontur berubah.")]
+    [SerializeField] private float groundOffsetMaxStep = 0.3f;
+
+    private float groundOffsetTimer;
+
     [Header("Drop saat mati")]
     [SerializeField] private ItemType meatItemType = ItemType.RawMeat;
     [SerializeField] private int meatDropAmount = 2;
@@ -51,10 +62,24 @@ public class AnimalAI : NetworkBehaviour
 
     [Networked] public float Health { get; set; }
     [Networked] public NetworkBool IsDead { get; set; }
+
+    /// <summary>Bertambah setiap predator benar-benar melancarkan serangan. Sengaja [Networked]
+    /// supaya klien proxy — yang tidak menjalankan state machine — juga bisa memicu animasi serang.</summary>
+    [Networked] public int AttackCounter { get; set; }
     [Networked] private Vector3 SyncPosition { get; set; }
     [Networked] private Quaternion SyncRotation { get; set; }
 
     public State CurrentState { get; private set; } = State.Idle;
+
+    /// <summary>True setelah <c>Spawned()</c> berjalan. Wajib dicek sebelum membaca
+    /// properti <c>[Networked]</c> (IsDead / Health) karena membaca sebelum spawn akan throw.</summary>
+    public bool IsSpawned => _spawned;
+
+    /// <summary>Kecepatan jalan berlaku (m/s). Diisi ulang oleh InitializeFromConfig per species.</summary>
+    public float WalkSpeed => walkSpeed;
+
+    /// <summary>Kecepatan lari berlaku (m/s). Dipakai WildlifeAnimatorDriver untuk normalisasi animasi.</summary>
+    public float RunSpeed => runSpeed;
 
     private NavMeshAgent agent;
     private Transform playerTarget;
@@ -106,6 +131,10 @@ public class AnimalAI : NetworkBehaviour
                     agent.Warp(spawnHit.position);
                 }
                 agent.enabled = true;
+                // Terapkan kecepatan putar yang wajar. Nilai bawaan prefab (360 deg/s) membuat
+                // hewan berbalik hampir seketika seperti berputar di poros — paling kentara
+                // saat wandering, dan animasi jalan lurus jadi terlihat menggeser.
+                agent.angularSpeed = turnSpeedDegPerSec;
             }
         }
         else
@@ -145,7 +174,56 @@ public class AnimalAI : NetworkBehaviour
             float t = Time.deltaTime * 8f;
             transform.position = Vector3.Lerp(transform.position, SyncPosition, t);
             transform.rotation = Quaternion.Slerp(transform.rotation, SyncRotation, t);
+            return;
         }
+
+        // Authority: pastikan kaki menyentuh terrain asli, bukan permukaan NavMesh yang kasar.
+        UpdateGroundOffset();
+    }
+
+    /// <summary>
+    /// Koreksi ketinggian hewan terhadap tanah ASLI.
+    ///
+    /// NavMesh dibake dengan voxelSize 0,8 m (jauh lebih kasar daripada default Unity
+    /// ~agentRadius/3) supaya bake tetap murah di terrain 520x520. Efek sampingnya permukaan
+    /// NavMesh bisa melayang sampai ~0,7 m di atas terrain, dan karena NavMeshAgent yang
+    /// menggerakkan transform, hewan ikut melayang — paling kentara di snow biome.
+    ///
+    /// NavMeshAgent.baseOffset adalah offset vertikal resmi dari permukaan NavMesh, jadi dipakai
+    /// untuk menurunkan hewan ke tanah nyata TANPA melawan agent (beda dengan mengubah transform,
+    /// yang akan ditimpa agent tick berikutnya). Hanya berjalan di authority; klien proxy
+    /// menerima posisi final lewat SyncPosition.
+    /// </summary>
+    private void UpdateGroundOffset()
+    {
+        if (agent == null || !agent.enabled || !agent.isOnNavMesh)
+        {
+            return;
+        }
+
+        groundOffsetTimer -= Time.deltaTime;
+        if (groundOffsetTimer > 0f)
+        {
+            return;
+        }
+
+        groundOffsetTimer = groundOffsetIntervalSeconds;
+
+        // Permukaan NavMesh di bawah hewan. Berbasis XZ, jadi tidak terpengaruh baseOffset
+        // yang sedang kita ubah (tidak ada umpan balik).
+        if (!UnityEngine.AI.NavMesh.SamplePosition(transform.position, out NavMeshHit navHit, 3f,
+                UnityEngine.AI.NavMesh.AllAreas))
+        {
+            return;
+        }
+
+        if (!TrySampleGround(transform.position, out Vector3 ground))
+        {
+            return;
+        }
+
+        float desired = Mathf.Clamp(ground.y - navHit.position.y, -3f, 0.5f);
+        agent.baseOffset = Mathf.MoveTowards(agent.baseOffset, desired, groundOffsetMaxStep);
     }
 
     public override void FixedUpdateNetwork()
@@ -242,6 +320,10 @@ public class AnimalAI : NetworkBehaviour
                     {
                         RPC_DamagePlayer(victimObject.InputAuthority, attackDamage);
                     }
+
+                    // Naikkan tiap serangan supaya animasi serang dipicu ULANG tiap kali
+                    // menyerang, bukan hanya sekali saat masuk state Attack.
+                    AttackCounter++;
                 }
                 break;
         }
@@ -454,6 +536,13 @@ public class AnimalAI : NetworkBehaviour
         foreach (RaycastHit hit in hits)
         {
             if (hit.collider == null || hit.collider.isTrigger)
+            {
+                continue;
+            }
+
+            // Abaikan collider hewan — diri sendiri maupun hewan lain. Tanpa ini, sinar
+            // dari atas mengenai kapsul badan sendiri dan hewan "berdiri" di atas kepalanya.
+            if (hit.collider.GetComponentInParent<AnimalAI>() != null)
             {
                 continue;
             }

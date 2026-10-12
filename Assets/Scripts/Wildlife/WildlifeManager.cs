@@ -185,6 +185,27 @@ public class WildlifeManager : MonoBehaviour
         Bounds bounds = new Bounds(center + Vector3.up * 30f, new Vector3(520f, 90f, 520f));
         List<UnityEngine.AI.NavMeshBuildSource> buildSources = new List<UnityEngine.AI.NavMeshBuildSource>();
         List<UnityEngine.AI.NavMeshBuildMarkup> markups = new List<UnityEngine.AI.NavMeshBuildMarkup>();
+
+        // Hewan TIDAK boleh jadi geometri walkable. CollectSources di bawah memakai
+        // NavMesh.AllAreas (semua layer), jadi collider hewan yang sudah ter-spawn —
+        // kasus klien yang join di tengah sesi — akan ikut dibake sebagai "platform
+        // tak terlihat" setinggi badan hewan. Tandai subtree hewan untuk diabaikan.
+        foreach (AnimalAI animal in FindObjectsOfType<AnimalAI>())
+        {
+            if (animal == null)
+            {
+                continue;
+            }
+
+            markups.Add(new UnityEngine.AI.NavMeshBuildMarkup
+            {
+                root = animal.transform,
+                applyToChildren = true,
+                overrideArea = false,
+                ignoreFromBuild = true,
+            });
+        }
+
         UnityEngine.AI.NavMeshBuilder.CollectSources(
             bounds,
             UnityEngine.AI.NavMesh.AllAreas,
