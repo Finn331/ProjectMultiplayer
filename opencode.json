@@ -1,5 +1,28 @@
 {
   "$schema": "https://opencode.ai/config.json",
+  "provider": {
+    "omniroute": {
+      "npm": "@ai-sdk/openai-compatible",
+      "name": "OmniRoute",
+      "options": {
+        "baseURL": "http://localhost:20128/v1",
+        "apiKey": "sk-91d3746c342d6cf3-8e46d7-b644b4db"
+      },
+      "models": {
+        "bai/qwen3.8-flash": {
+          "name": "Qwen 3.8 Flash (OmniRoute)",
+          "reasoning": true,
+          "interleaved": {
+            "field": "reasoning_content"
+          },
+          "limit": {
+            "context": 131072,
+            "output": 32768
+          }
+        }
+      }
+    }
+  },
   "mcp": {
     "context7": {
       "type": "local",

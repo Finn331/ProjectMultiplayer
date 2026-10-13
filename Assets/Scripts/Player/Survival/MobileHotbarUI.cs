@@ -31,7 +31,7 @@ public class MobileHotbarUI : MonoBehaviour
     public System.Collections.Generic.List<TMP_Text> slotCounts = new System.Collections.Generic.List<TMP_Text>();
 
     [Header("Drag Settings")]
-    [SerializeField] private bool enableHotbarDrag;
+    [SerializeField] private bool enableHotbarDrag = true;
     [HideInInspector] public Action<int, ItemType> OnSlotDragStart;
     [HideInInspector] public Action<ItemType, int> OnSlotDragEnd;
     [HideInInspector] public Func<int, ItemType, bool> OnSlotLongPressForSplit;
@@ -72,9 +72,87 @@ public class MobileHotbarUI : MonoBehaviour
         activeLocalInstance = this;
 
         this.FindHotbarSlots();
+        if (slotButtons.Count == 0)
+        {
+            // Scene ini tidak punya HotbarSlotUI (hanya Gameplay). Tanpa slot GO,
+            // drag BeginDrag/EndDrag tidak pernah terpasang dan hotbar tidak terlihat.
+            this.CreateRuntimeHotbarSlots();
+        }
         this.SubscribeInventory();
         this.SetupDragEvents();
         this.Refresh();
+    }
+
+    /// <summary>Buat slot hotbar runtime (maxSlots tombol) di bawah canvas utama.</summary>
+    private void CreateRuntimeHotbarSlots()
+    {
+        Canvas canvas = FindObjectOfType<Canvas>();
+        if (canvas == null)
+        {
+            return;
+        }
+
+        GameObject bar = new GameObject("Hotbar Bar", typeof(RectTransform), typeof(Image));
+        bar.transform.SetParent(canvas.transform, false);
+        var barRect = (RectTransform)bar.transform;
+        barRect.anchorMin = new Vector2(0.5f, 0f);
+        barRect.anchorMax = new Vector2(0.5f, 0f);
+        barRect.pivot = new Vector2(0.5f, 0f);
+        barRect.anchoredPosition = new Vector2(0f, 16f);
+        var barImage = bar.GetComponent<Image>();
+        barImage.color = new Color(0f, 0f, 0f, 0.35f);
+        barImage.raycastTarget = false;
+
+        var layout = bar.AddComponent<HorizontalLayoutGroup>();
+        layout.spacing = 8f;
+        layout.padding = new RectOffset(8, 8, 8, 8);
+        layout.childForceExpandWidth = false;
+        layout.childForceExpandHeight = false;
+
+        int count = Mathf.Max(1, maxSlots);
+        for (int i = 0; i < count; i++)
+        {
+            GameObject slotObj = new GameObject($"HotbarSlotUI_{i}", typeof(RectTransform), typeof(Image), typeof(Button), typeof(EventTrigger));
+            slotObj.transform.SetParent(bar.transform, false);
+            var slotLayout = slotObj.AddComponent<LayoutElement>();
+            slotLayout.minWidth = 58f;
+            slotLayout.minHeight = 58f;
+            var slotImage = slotObj.GetComponent<Image>();
+            slotImage.color = new Color(0.14f, 0.18f, 0.26f, 0.95f);
+
+            GameObject iconObj = new GameObject("Icon", typeof(RectTransform), typeof(Image));
+            iconObj.transform.SetParent(slotObj.transform, false);
+            var iconRect = (RectTransform)iconObj.transform;
+            iconRect.anchorMin = Vector2.zero;
+            iconRect.anchorMax = Vector2.one;
+            iconRect.offsetMin = new Vector2(6f, 6f);
+            iconRect.offsetMax = new Vector2(-6f, -6f);
+            var icon = iconObj.GetComponent<Image>();
+            icon.raycastTarget = false;
+            icon.enabled = false;
+            slotIcons.Add(icon);
+
+            GameObject countObj = new GameObject("CountText", typeof(RectTransform), typeof(TextMeshProUGUI));
+            countObj.transform.SetParent(slotObj.transform, false);
+            var countRect = (RectTransform)countObj.transform;
+            countRect.anchorMin = new Vector2(1f, 0f);
+            countRect.anchorMax = new Vector2(1f, 0f);
+            countRect.pivot = new Vector2(1f, 0f);
+            countRect.anchoredPosition = new Vector2(-2f, 2f);
+            countRect.sizeDelta = new Vector2(36f, 20f);
+            var countText = countObj.GetComponent<TextMeshProUGUI>();
+            countText.fontSize = 15f;
+            countText.fontStyle = FontStyles.Bold;
+            countText.color = Color.white;
+            countText.alignment = TextAlignmentOptions.Right;
+            countText.raycastTarget = false;
+            countText.gameObject.SetActive(false);
+            slotCounts.Add(countText);
+
+            slotButtons.Add(slotObj.GetComponent<Button>());
+        }
+
+        Debug.Log($"[MobileHotbarUI] Runtime hotbar dibuat ({count} slot) — scene tidak punya HotbarSlotUI.");
     }
 
     private void FindHotbarSlots()

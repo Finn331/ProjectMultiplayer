@@ -32,6 +32,15 @@ GameObject:
   - component: {fileID: 8127051734835327317}
   - component: {fileID: 6735361647513686697}
   - component: {fileID: 1807449832244289061}
+  - component: {fileID: 50194631357019445}
+  - component: {fileID: 50194631357019446}
+  - component: {fileID: 50194631357019447}
+  - component: {fileID: 7090398895176903377}
+  - component: {fileID: 3029714416903065385}
+  - component: {fileID: 7908116924008919212}
+  - component: {fileID: 1130260132029752949}
+  - component: {fileID: 2193294694422244757}
+  - component: {fileID: 1765004491426630543}
   m_Layer: 0
   m_Name: SasPlayerFusion2
   m_TagString: Untagged
@@ -72,7 +81,6 @@ CharacterController:
     serializedVersion: 2
     m_Bits: 0
   m_LayerOverridePriority: 0
-  m_IsTrigger: 0
   m_ProvidesContacts: 0
   m_Enabled: 1
   serializedVersion: 3
@@ -85,7 +93,7 @@ CharacterController:
   m_Center: {x: 0, y: 0.93, z: 0}
 --- !u!95 &339759691466107518
 Animator:
-  serializedVersion: 5
+  serializedVersion: 7
   m_ObjectHideFlags: 0
   m_CorrespondingSourceObject: {fileID: 0}
   m_PrefabInstance: {fileID: 0}
@@ -99,6 +107,7 @@ Animator:
   m_ApplyRootMotion: 0
   m_LinearVelocityBlending: 0
   m_StabilizeFeet: 0
+  m_AnimatePhysics: 0
   m_WarningMessage: 
   m_HasTransformHierarchy: 1
   m_AllowConstantClipSamplingOptimization: 1
@@ -159,7 +168,7 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 26b2896c936d4be59e98d9bf358c5a96, type: 3}
   m_Name: 
   m_EditorClassIdentifier: 
-  inputConfig: {fileID: 11400000, guid: 022095d8cf55fba4080ab3e4c1364954, type: 2}
+  inputConfig: {fileID: 11400000, guid: 7a4896e4318cbb5418fe8eb1a616e382, type: 2}
 --- !u!114 &706030314933768266
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -238,6 +247,9 @@ MonoBehaviour:
   - {fileID: 6914738695715800033}
   - {fileID: 2997736244103812044}
   - {fileID: 6284752681895983752}
+  - {fileID: 50194631357019447}
+  - {fileID: 7090398895176903377}
+  - {fileID: 1765004491426630543}
   ForceRemoteRenderTimeframe: 0
 --- !u!114 &7452067535172668592
 MonoBehaviour:
@@ -381,7 +393,16 @@ MonoBehaviour:
   inventory: {fileID: 0}
   survivalSystem: {fileID: 0}
   pickupDistance: 4
-  dropPrefabs: []
+  dropPrefabs:
+  - itemType: 3
+    prefab:
+      RawGuidValue: fb86fddcedd781c4fb91314ac9dec093
+    prefabObject: {fileID: 5381297127585610572, guid: fb86fddcedd781c4fb91314ac9dec093,
+      type: 3}
+  - itemType: 0
+    prefab:
+      RawGuidValue: 81f9cb41b51d56648acbfa75867f0822
+    prefabObject: {fileID: 0}
   fallbackDropPrefab:
     RawGuidValue: 00000000000000000000000000000000
   dropOrigin: {fileID: 0}
@@ -483,9 +504,9 @@ MonoBehaviour:
   sprintClips: []
   jumpUpClips: []
   jumpDownClips: []
-  walkStepLength: 1.4
+  walkStepLength: 1.6
   runStepLength: 2.2
-  sprintStepLength: 2.8
+  sprintStepLength: 2.3
   minStepInterval: 0.3
   maxStepInterval: 0.7
   localVolume: 0.7
@@ -587,6 +608,267 @@ MonoBehaviour:
   yOffsetAboveGround: 0.03
   minStepSpacing: 0.45
   minTrailSpeed: 0.8
+--- !u!114 &50194631357019445
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 50194631357019444}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: e087192a8c46f124093008f8c60a849c, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: 
+  detectionRadius: 10
+  interactDistance: 2
+  interactableLayer:
+    serializedVersion: 2
+    m_Bits: 8
+  obstacleLayer:
+    serializedVersion: 2
+    m_Bits: 1
+  playerCamera: {fileID: 0}
+  inventory: {fileID: 0}
+  networkInventoryBridge: {fileID: 0}
+  pickButton: {fileID: 0}
+  autoBindPickButton: 1
+  pickButtonNameContains: pick
+  interactDebounceSeconds: 0.1
+  demolishHoldTime: 1.5
+--- !u!114 &50194631357019446
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 50194631357019444}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: e3d4f0db5747d074c82539a333af1331, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: 
+  animator: {fileID: 0}
+  playerCamera: {fileID: 0}
+  axeRoot: {fileID: 0}
+  axeTip: {fileID: 0}
+  attackButton: {fileID: 0}
+  requireAxeEquipped: 1
+  startAxeEquipped: 0
+  autoDetectAxeRootByName: 1
+  axeNameContains: axe
+  axeTipNameContains: tip
+  autoSpawnFallbackAxeIfMissing: 1
+  rightHandBone: {fileID: 0}
+  fallbackAxePrefab: {fileID: 0}
+  fallbackAxeResourcesPath: Prefabs/axe
+  fallbackAxeLocalPosition: {x: 0.0165, y: 0.1624, z: 0.0275}
+  fallbackAxeLocalEuler: {x: 84.63104, y: 270.00067, z: 90.00067}
+  fallbackAxeLocalScale: {x: 1, y: 1, z: 1}
+  attackCooldownSeconds: 0.6
+  hitDelaySeconds: 0.18
+  hitDistance: 1.8
+  hitRadius: 0.2
+  hittableLayers:
+    serializedVersion: 2
+    m_Bits: 4294967295
+  debugDrawHitRay: 0
+  enableTreeMeleeAssist: 1
+  fallbackCameraHitDistance: 2.4
+  treeMeleeAssistRadius: 1.9
+  treeMeleeAssistForwardDot: -0.2
+  logHitDebug: 0
+  enableTerrainTreeAssist: 1
+  terrainTreeAssistDistance: 2.25
+  terrainTreeAssistForwardDot: 0.15
+  treeDamagePerHit: 1
+  animalDamagePerHit: 25
+  playerDamagePerHit: 10
+  heavySwingStateName: Standing Melee Attack Downward
+  heavySwingTriggerName: HeavyWeaponSwing
+  swingOverlayAsset: {fileID: 0}
+  swingOverlayResourcesPath: AxeSwing/A_Axe_Swing
+  swingCrossFadeSeconds: 0.08
+  forceLocomotionExitFromSwing: 1
+  swingExitNormalizedTime: 0.85
+  swingExitBlendSeconds: 0.1
+  locomotionIdleStateName: Idle
+  locomotionWalkStateName: Walk
+  locomotionRunStateName: Run
+  locomotionFallStateName: Fall
+  speedParamName: Speed
+  isRunningParamName: IsRunning
+  isGroundedParamName: IsGrounded
+  walkSpeedThreshold: 0.1
+  autoBindAttackButton: 1
+  autoCreateAttackButton: 1
+  attackButtonNameContains: attack
+  attackButtonLabel: ATTACK
+  attackButtonSize: {x: 150, y: 90}
+  attackButtonAnchorOffset: {x: -260, y: 120}
+  keyboardAttackKey: 102
+  allowKeyboardAttack: 1
+--- !u!114 &50194631357019447
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 50194631357019444}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 4d45488cfc00bee47801612c3e31706e, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: 
+  hotbarUI: {fileID: 0}
+  inventory: {fileID: 0}
+  axeCombat: {fileID: 0}
+  animator: {fileID: 0}
+  handBone: {fileID: 0}
+  heldItemBindings: []
+  defaultLocalPosition: {x: 0.04, y: 0.02, z: 0.02}
+  defaultLocalEulerAngles: {x: 0, y: 90, z: 90}
+  defaultLocalScale: {x: 1, y: 1, z: 1}
+  equipAxeOnlyWhenSelectedInHotbar: 1
+--- !u!114 &7090398895176903377
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 50194631357019444}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 1879b563abaeab84296c085047fa2146, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::FusionPlayerCombat
+  animator: {fileID: 0}
+  axeCombat: {fileID: 0}
+  swingTrigger: HeavyWeaponSwing
+  fallbackSwingTrigger: Swing
+--- !u!114 &3029714416903065385
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 50194631357019444}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: d850fc04c961bbc44a8edfab877dcba2, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::PlayerWarmthSystem
+  survivalSystem: {fileID: 0}
+  dayNightCycle: {fileID: 0}
+  maxWarmth: 100
+  startWarmth: 100
+  nightDrainPerSecond: 1.8
+  duskDrainPerSecond: 1.2
+  dawnDrainPerSecond: 0.5
+  dayRegenPerSecond: 2.5
+  campfireRegenPerSecond: 15
+  campfireWarmRadius: 6
+  campfireScanInterval: 0.5
+  campfireMask:
+    serializedVersion: 2
+    m_Bits: 4294967295
+  freezeDamagePerSecond: 2.5
+  freezeDamageGracePeriod: 8
+  applyFreezingPenalty: 1
+  freezingSpeedMultiplier: 0.75
+  freezingThresholdNormalized: 0.2
+  debugLog: 0
+--- !u!114 &7908116924008919212
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 50194631357019444}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 630fe683e04345645950450281c27b8a, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::BandageCraftingSystem
+  inventory: {fileID: 0}
+  fiberCost: 2
+  clothCost: 1
+  bandageOutput: 1
+  allowKeyboardCraft: 1
+  keyboardCraftKey: 99
+  recipes: []
+--- !u!114 &1130260132029752949
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 50194631357019444}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: a6698215961287442bd5a6b2e70fc4f7, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::PlaceableItemSystem
+  inventory: {fileID: 0}
+  hotbarUI: {fileID: 0}
+  fusionInventory: {fileID: 0}
+  fusionSurvival: {fileID: 0}
+  placeButton: {fileID: 0}
+  rotateButton: {fileID: 0}
+  cancelButton: {fileID: 0}
+  rotateSpeed: 90
+  placementDistance: 2.5
+  groundRaycastDistance: 4
+  groundTolerance: 0.15
+  groundOffset: 0.02
+  placementSurfaceMask:
+    serializedVersion: 2
+    m_Bits: 4294967295
+  placementBlockedMask:
+    serializedVersion: 2
+    m_Bits: 0
+  previewBounds: {x: 1, y: 1, z: 1}
+  ghostPrefabs: []
+  validPreviewMaterial: {fileID: 0}
+  invalidPreviewMaterial: {fileID: 0}
+--- !u!114 &2193294694422244757
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 50194631357019444}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: bebe27469af4e8244b89e5f3ea7957f6, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::CraftingStationInteractor
+  inventoryUI: {fileID: 0}
+  survival: {fileID: 0}
+  craftButton: {fileID: 0}
+  scanRadius: 3
+  scanInterval: 0.2
+  stationMask:
+    serializedVersion: 2
+    m_Bits: 4294967295
+  initialStationBufferSize: 64
+  hideWhenUnavailable: 1
+--- !u!114 &1765004491426630543
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 50194631357019444}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: a54423e0261400b499aa3f10b478d921, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::FusionLocalBodyVisibility
+  useStateAuthorityFallback: 1
+  hideForLocalPlayer: []
+  scaleToHideForLocalPlayer: []
+  keepHiddenRenderersCastingShadows: 1
 --- !u!1 &112149343122080473
 GameObject:
   m_ObjectHideFlags: 0
@@ -886,6 +1168,11 @@ SkinnedMeshRenderer:
   m_ReflectionProbeUsage: 1
   m_RayTracingMode: 3
   m_RayTraceProcedural: 0
+  m_RayTracingAccelStructBuildFlagsOverride: 0
+  m_RayTracingAccelStructBuildFlags: 1
+  m_SmallMeshCulling: 1
+  m_ForceMeshLod: -1
+  m_MeshLodSelectionBias: 0
   m_RenderingLayerMask: 1
   m_RendererPriority: 0
   m_Materials:
@@ -907,9 +1194,11 @@ SkinnedMeshRenderer:
   m_AutoUVMaxDistance: 0.5
   m_AutoUVMaxAngle: 89
   m_LightmapParameters: {fileID: 0}
+  m_GlobalIlluminationMeshLod: 0
   m_SortingLayerID: 0
   m_SortingLayer: 0
   m_SortingOrder: 0
+  m_MaskInteraction: 0
   serializedVersion: 2
   m_Quality: 0
   m_UpdateWhenOffscreen: 1
@@ -3019,7 +3308,6 @@ MonoBehaviour:
   m_ScreenCoordScaleBias: {x: 0, y: 0, z: 0, w: 0}
   m_RequiresDepthTexture: 0
   m_RequiresColorTexture: 0
-  m_Version: 2
   m_TaaSettings:
     m_Quality: 3
     m_FrameInfluence: 0.1
@@ -3027,6 +3315,7 @@ MonoBehaviour:
     m_MipBias: 0
     m_VarianceClampScale: 0.9
     m_ContrastAdaptiveSharpening: 0
+  m_Version: 2
 --- !u!114 &5067365149410721143
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -3165,6 +3454,11 @@ SkinnedMeshRenderer:
   m_ReflectionProbeUsage: 1
   m_RayTracingMode: 3
   m_RayTraceProcedural: 0
+  m_RayTracingAccelStructBuildFlagsOverride: 0
+  m_RayTracingAccelStructBuildFlags: 1
+  m_SmallMeshCulling: 1
+  m_ForceMeshLod: -1
+  m_MeshLodSelectionBias: 0
   m_RenderingLayerMask: 1
   m_RendererPriority: 0
   m_Materials:
@@ -3188,9 +3482,11 @@ SkinnedMeshRenderer:
   m_AutoUVMaxDistance: 0.5
   m_AutoUVMaxAngle: 89
   m_LightmapParameters: {fileID: 0}
+  m_GlobalIlluminationMeshLod: 0
   m_SortingLayerID: 0
   m_SortingLayer: 0
   m_SortingOrder: 0
+  m_MaskInteraction: 0
   serializedVersion: 2
   m_Quality: 0
   m_UpdateWhenOffscreen: 1

@@ -57,6 +57,9 @@ public class PlayerAxeCombat : MonoBehaviour
     [Header("Animation")]
     [SerializeField] private string heavySwingStateName = "Standing Melee Attack Downward";
     [SerializeField] private string heavySwingTriggerName = "HeavyWeaponSwing";
+    [Tooltip("KINEMATION FPSAnimationAsset overlay untuk ayunan kapak (rig SAS). Diputar via FPSPlayablesController.PlayAnimation; override state/trigger legacy.")]
+    [SerializeField] private KINEMATION.FPSAnimationFramework.Runtime.Playables.FPSAnimationAsset swingOverlayAsset;
+    [SerializeField] private string swingOverlayResourcesPath = "AxeSwing/A_Axe_Swing";
     [SerializeField] private float swingCrossFadeSeconds = 0.08f;
     [SerializeField] private bool forceLocomotionExitFromSwing = true;
     [SerializeField, Range(0.4f, 1f)] private float swingExitNormalizedTime = 0.85f;
@@ -302,7 +305,16 @@ public class PlayerAxeCombat : MonoBehaviour
         if (this.TryGetHit(out RaycastHit hit))
         {
             this.ProcessHit(hit);
-            yield break;
+            // ProcessHit bisa no-op kalau hit adalah terrain/ground (tanpa marker,
+            // TreeChoppable, AnimalAI, atau survival). Terrain-tree assist tetap
+            // harus dicoba supaya ayunan menghadap arah pohon tetap menebang.
+            if (hit.collider == null
+                || hit.collider.GetComponent<TerrainTreeColliderMarker>() != null
+                || hit.collider.GetComponentInParent<TreeChoppable>() != null
+                || hit.collider.GetComponentInParent<AnimalAI>() != null)
+            {
+                yield break;
+            }
         }
 
         if (enableTreeMeleeAssist && this.TryGetNearestTreeAssist(out TreeChoppable assistedTree, out Vector3 assistPoint))
@@ -644,6 +656,18 @@ public class PlayerAxeCombat : MonoBehaviour
             return;
         }
 
+        // Preferred path: KINEMATION overlay (works on the generic SAS rig, visible to remotes
+        // because the bone controller drives the same Animator).
+        var overlayAsset = this.ResolveSwingOverlayAsset();
+        if (overlayAsset != null)
+        {
+            var playables = GetComponent<KINEMATION.FPSAnimationFramework.Runtime.Playables.IPlayablesController>();
+            if (playables != null && playables.PlayAnimation(overlayAsset))
+            {
+                return;
+            }
+        }
+
         if (hasHeavySwingTriggerParam)
         {
             animator.SetTrigger(heavySwingTriggerHash);
@@ -659,6 +683,16 @@ public class PlayerAxeCombat : MonoBehaviour
         Debug.LogWarning(
             "PlayerAxeCombat: state/trigger animasi heavy swing belum ditemukan. " +
             "Tambahkan state '" + heavySwingStateName + "' atau trigger '" + heavySwingTriggerName + "' di Animator.");
+    }
+
+    private KINEMATION.FPSAnimationFramework.Runtime.Playables.FPSAnimationAsset ResolveSwingOverlayAsset()
+    {
+        if (swingOverlayAsset == null && !string.IsNullOrWhiteSpace(swingOverlayResourcesPath))
+        {
+            swingOverlayAsset = Resources.Load<KINEMATION.FPSAnimationFramework.Runtime.Playables.FPSAnimationAsset>(swingOverlayResourcesPath);
+        }
+
+        return swingOverlayAsset;
     }
 
     private void PlaySwingAndScheduleRecovery()
@@ -818,7 +852,9 @@ public class PlayerAxeCombat : MonoBehaviour
         var fusionNo = GetComponent<Fusion.NetworkObject>();
         if (fusionNo != null)
         {
-            return fusionNo.HasStateAuthority;
+            // Shared Mode: owner = HasInputAuthority, master = HasStateAuthority.
+            // Pakai OR supaya host & client sama-sama bisa ayun kapak.
+            return fusionNo.HasInputAuthority || fusionNo.HasStateAuthority;
         }
 
         return true;
@@ -1097,9 +1133,29 @@ public class PlayerAxeCombat : MonoBehaviour
             rightHandBone = animator.GetBoneTransform(HumanBodyBones.RightHand);
         }
 
+        // Exact-name probes FIRST: a contains-probe matches the static helper bone "IK RightHand"
+        // (it sits under Head, is not driven by the hand animation layers, and anchored the axe
+        // near the player's head). The animated hand bone on the SAS rig is "Right_Hand".
+        if (rightHandBone == null)
+        {
+            string[] exactNames = { "Right_Hand", "RightHand", "HandRight", "R_Hand", "hand_r" };
+            for (int i = 0; i < exactNames.Length; i++)
+            {
+                rightHandBone = this.FindDeepChildByName(transform, exactNames[i]);
+                if (rightHandBone != null)
+                {
+                    break;
+                }
+            }
+        }
+
         if (rightHandBone == null)
         {
             rightHandBone = this.FindDeepChildContains(transform, "RightHand");
+            if (rightHandBone != null && rightHandBone.name.StartsWith("IK", System.StringComparison.OrdinalIgnoreCase))
+            {
+                rightHandBone = null; // IK helper bone, not an animated hand
+            }
         }
 
         return rightHandBone;

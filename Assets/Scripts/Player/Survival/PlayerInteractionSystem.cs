@@ -263,6 +263,19 @@ public class PlayerInteractionSystem : MonoBehaviour
 
         if (currentTarget == null)
         {
+            // Click-time recovery: the per-frame raycast can flicker off between the moment the
+            // Pick button appears and the click event (thin pickable colliders + the animated
+            // camera rig), and TryInteract used to silently no-op on those frames.
+            this.CheckInteractableInFront();
+        }
+
+        if (currentTarget == null)
+        {
+            this.RecoverTargetFromLookCone();
+        }
+
+        if (currentTarget == null)
+        {
             return;
         }
 
@@ -592,6 +605,55 @@ public class PlayerInteractionSystem : MonoBehaviour
         }
 
         pickButtonBound = false;
+    }
+
+    // Recovery net for click-time target flicker: the per-frame raycast can miss a thin pickable
+    // (BoxCollider height 0.03m, offset above the pivot) on the exact frame the player clicks the
+    // Pick button — the camera rig bobs/sways, autoSyncTransforms is off, and the button may stay
+    // visible from a previous frame's lock. Search the interactable layers in a narrow look cone
+    // around the camera forward, pick the closest Interactable, and require a hard distance cap.
+    private void RecoverTargetFromLookCone()
+    {
+        if (playerCamera == null)
+        {
+            return;
+        }
+
+        Collider[] hits = Physics.OverlapSphere(playerCamera.transform.position, interactDistance, interactableLayer);
+        float bestDot = -1f;
+        Interactable best = null;
+
+        foreach (Collider hit in hits)
+        {
+            Interactable candidate = hit.GetComponent<Interactable>();
+            if (candidate == null)
+            {
+                continue;
+            }
+
+            Vector3 toCol = hit.bounds.center - playerCamera.transform.position;
+            float dot = Vector3.Dot(toCol.normalized, playerCamera.transform.forward);
+            if (dot < 0.9f) // ~25° cone — still generous, never grabs things beside the player
+            {
+                continue;
+            }
+
+            RaycastHit obstacleHit;
+            Vector3 dir = toCol.normalized;
+            float dist = toCol.magnitude;
+            if (Physics.Raycast(playerCamera.transform.position, dir, out obstacleHit, dist, obstacleLayer))
+            {
+                continue;
+            }
+
+            if (dot > bestDot)
+            {
+                bestDot = dot;
+                best = candidate;
+            }
+        }
+
+        currentTarget = best;
     }
 
     private void CacheBaseInteractionRange()

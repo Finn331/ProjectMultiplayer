@@ -325,6 +325,6 @@ public class FusionPlayerCombat : NetworkBehaviour
 
     private bool HasFusionInputAuthority()
     {
-        return Object != null && Object.HasStateAuthority;
+        return Object != null && (Object.HasInputAuthority || Object.HasStateAuthority);
     }
 }

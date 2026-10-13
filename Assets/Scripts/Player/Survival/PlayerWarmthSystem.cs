@@ -73,6 +73,21 @@ public class PlayerWarmthSystem : MonoBehaviour
         movementController = GetComponent<FPSControllerMobile>();
     }
 
+    private void OnValidate()
+    {
+        // Editor preview: jaga currentWarmth sinkron saat startWarmth di-tweak inspector
+        // (Awake tidak terpanggil di EditMode saat AddComponent di GO inactive — self-test)
+        if (!Application.isPlaying && maxWarmth > 0f)
+            currentWarmth = Mathf.Clamp(startWarmth, 0f, maxWarmth);
+    }
+
+    /// <summary>Init manual untuk self-test EditMode (Awake tidak fire saat GO inactive).</summary>
+    public void ResetWarmthForTest()
+    {
+        currentWarmth = Mathf.Clamp(startWarmth, 0f, maxWarmth);
+        freezeGraceTimer = 0f;
+    }
+
     private void Update()
     {
         if (survivalSystem == null || survivalSystem.CurrentHealth <= 0f) return;
@@ -170,7 +185,7 @@ public class PlayerWarmthSystem : MonoBehaviour
 
     public void AddWarmth(float amount)
     {
-        if (amount <= 0f) return;
+        if (Mathf.Approximately(amount, 0f)) return;
         currentWarmth = Mathf.Clamp(currentWarmth + amount, 0f, maxWarmth);
         WarmthChanged?.Invoke(this);
     }

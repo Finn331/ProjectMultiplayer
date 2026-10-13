@@ -63,7 +63,49 @@ public class PlayerInventory : MonoBehaviour
         {
             gameObject.AddComponent<PlayerInventoryUI>();
         }
+
+        // The Gameplay scene ships the 5 visual HotbarSlotUI slots but NO MobileHotbarUI
+        // controller anywhere (scene or prefab), so nothing ever bound the slots to this
+        // inventory: picked-up items never appeared in the hotbar. The component resolves all
+        // references itself (GetComponent + Resources icon DB) and gates on local inventory
+        // authority, so adding it on every player is safe: remote copies disable themselves.
+        if (GetComponent<MobileHotbarUI>() == null)
+        {
+            gameObject.AddComponent<MobileHotbarUI>();
+        }
+
+        // Drag & drop antara hotbar <-> inventory grid butuh DraggableInventoryUI. Tanpa
+        // ini BeginDrag/EndDrag dari MobileHotbarUI tidak punya listener: drag dari hotbar
+        // ke slot inventory tidak pernah diproses. Icon DB di-resolve via Resources
+        // ("ItemIconDB") supaya sama dengan MobileHotbarUI.
+        if (GetComponent<DraggableInventoryUI>() == null)
+        {
+            gameObject.AddComponent<DraggableInventoryUI>();
+        }
     }
+
+#if UNITY_EDITOR
+    private void AssignDragIconDatabaseRuntime(DraggableInventoryUI draggable)
+    {
+        var serialized = new UnityEditor.SerializedObject(draggable);
+        var iconProp = serialized.FindProperty("iconDatabase");
+        if (iconProp != null && iconProp.objectReferenceValue == null)
+        {
+            ItemIconDatabase iconDb = Resources.Load<ItemIconDatabase>("ItemIconDB");
+            if (iconDb == null)
+            {
+                ItemIconDatabase[] dbs = Resources.FindObjectsOfTypeAll<ItemIconDatabase>();
+                if (dbs != null && dbs.Length > 0) iconDb = dbs[0];
+            }
+
+            if (iconDb != null)
+            {
+                iconProp.objectReferenceValue = iconDb;
+                serialized.ApplyModifiedPropertiesWithoutUndo();
+            }
+        }
+    }
+#endif
 
     public int AddItem(PickableItem item)
     {
@@ -127,9 +169,22 @@ public class PlayerInventory : MonoBehaviour
 
     private static bool ShouldPreferHotbar(ItemType itemType)
     {
-        return itemType == ItemType.Axe
-            || itemType == ItemType.CraftingTable
-            || itemType == ItemType.Campfire;
+        // Alat & placeable memang hotbar-first. Resource gather (Wood/Stone/Fiber)
+        // juga hotbar-first supaya hasil tebang/pungut langsung terlihat di slot
+        // hotbar (MobileHotbarUI hanya menampilkan hotbar slots) — tanpa ini Wood
+        // masuk backpack yang tidak terlihat dan terkesan "tidak masuk inventory".
+        switch (itemType)
+        {
+            case ItemType.Axe:
+            case ItemType.CraftingTable:
+            case ItemType.Campfire:
+            case ItemType.Wood:
+            case ItemType.Stone:
+            case ItemType.Fiber:
+                return true;
+            default:
+                return false;
+        }
     }
 
     public bool RemoveItem(ItemType itemType, int amount = 1)

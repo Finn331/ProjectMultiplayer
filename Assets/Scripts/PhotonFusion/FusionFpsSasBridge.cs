@@ -119,6 +119,7 @@ public class FusionFpsSasBridge : FusionPlayerMovement
         {
             sasMovement.SetInputDirection(Vector2.zero);
             sasMovement.RequestSprint(false);
+            animatorPlanarVelocity = Vector3.zero;
             return;
         }
 
@@ -163,6 +164,19 @@ public class FusionFpsSasBridge : FusionPlayerMovement
         // floaty/jump "slow motion". Set before each tick; TickLateUpdate uses the same value this frame.
         sasMovement.TickDeltaTime = Runner.DeltaTime;
         sasMovement.TickMovement();
+
+        // Publikasikan kecepatan planar SEBENARNYA (m/s) ke base FusionPlayerMovement supaya
+        // konsumen (PlayerFootstepAudio) bisa membacanya lewat AnimatorPlanarVelocity.
+        //
+        // JANGAN pakai CharacterController.velocity untuk ini: ia membagi perpindahan tick Fusion
+        // (Runner.DeltaTime = 0.03125s @ TickRate 32) dengan Time.fixedDeltaTime (0.02s), sehingga
+        // kecepatan terbaca 0.03125/0.02 = 1.5625x terlalu tinggi. Akibatnya jalan 3.0 m/s terbaca
+        // 4.69 m/s, melewati runSpeedThreshold (3.4) -> SFX LARI ikut diputar saat jalan.
+        //
+        // Bridge ini tidak pernah memanggil base.Move(), jadi animatorPlanarVelocity masih bebas
+        // dipakai (sama seperti FusionFPSController.SyncAnimatorState yang juga menulis field ini).
+        animatorPlanarVelocity = sasMovement.MoveVector;
+        animatorPlanarVelocity.y = 0f;
 
         // FPSGenericPlayer runs TickLateUpdate() from LateUpdate() every frame. With _externalTick=true the
         // LateUpdate() is disabled, so without this the player never leaves the InAir state after a jump

@@ -216,8 +216,41 @@ public class HotbarHeldItemPresenter : NetworkBehaviour
     {
         if (handBone != null) return handBone;
         if (animator != null && animator.isHuman) handBone = animator.GetBoneTransform(HumanBodyBones.RightHand);
-        if (handBone == null) handBone = FindDeepChildContains(transform, "RightHand");
+        if (handBone == null)
+        {
+            // Exact-name probes FIRST: "IK RightHand" is a static helper bone under Head (not
+            // driven by hand animation) and a contains-probe would match it before the real
+            // animated hand bone "Right_Hand", anchoring the item near the player's head.
+            string[] exactNames = { "Right_Hand", "RightHand", "HandRight", "R_Hand", "hand_r" };
+            foreach (var n in exactNames)
+            {
+                handBone = FindDeepChildByName(transform, n);
+                if (handBone != null) break;
+            }
+        }
+        if (handBone == null)
+        {
+            handBone = FindDeepChildContains(transform, "RightHand");
+            if (handBone != null && handBone.name.StartsWith("IK", System.StringComparison.OrdinalIgnoreCase))
+            {
+                handBone = null; // IK helper bone, not an animated hand
+            }
+        }
         return handBone;
+    }
+
+    private Transform FindDeepChildByName(Transform root, string objectName)
+    {
+        if (root == null || string.IsNullOrWhiteSpace(objectName)) return null;
+        for (int i = 0; i < root.childCount; i++)
+        {
+            Transform child = root.GetChild(i);
+            if (child == null) continue;
+            if (child.name == objectName) return child;
+            Transform nested = FindDeepChildByName(child, objectName);
+            if (nested != null) return nested;
+        }
+        return null;
     }
 
     private Transform FindDeepChildContains(Transform root, string keyword)

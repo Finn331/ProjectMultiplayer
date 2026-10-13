@@ -10,6 +10,7 @@ GameObject:
   m_Component:
   - component: {fileID: 6682351534418602699}
   - component: {fileID: 6403981589266093036}
+  - component: {fileID: 3492314541146622595}
   m_Layer: 0
   m_Name: Rock Cliff 5 Collider
   m_TagString: Untagged
@@ -54,6 +55,38 @@ BoxCollider:
   serializedVersion: 3
   m_Size: {x: 6.155979, y: 5.3916435, z: 4.849199}
   m_Center: {x: -0.2739606, y: 2.742589, z: 0.2944548}
+--- !u!205 &3492314541146622595
+LODGroup:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1352625444399998016}
+  serializedVersion: 3
+  m_LocalReferencePoint: {x: -0.27396083, y: 2.742589, z: 0.2944548}
+  m_Size: 8.549971
+  m_FadeMode: 0
+  m_AnimateCrossFading: 0
+  m_LastLODIsBillboard: 0
+  m_LODs:
+  - screenRelativeHeight: 0.25
+    fadeTransitionWidth: 0
+    renderers:
+    - renderer: {fileID: 8321324924837823379}
+  - screenRelativeHeight: 0.125
+    fadeTransitionWidth: 0
+    renderers:
+    - renderer: {fileID: 3632423741428655216}
+  - screenRelativeHeight: 0.0625
+    fadeTransitionWidth: 0
+    renderers:
+    - renderer: {fileID: 4810216176534291628}
+  - screenRelativeHeight: 0.01
+    fadeTransitionWidth: 0
+    renderers:
+    - renderer: {fileID: 6667263151559531627}
+  m_Enabled: 1
+  m_GlobalIlluminationLOD: 0
 --- !u!1001 &5849338641630582117
 PrefabInstance:
   m_ObjectHideFlags: 0
@@ -117,14 +150,39 @@ PrefabInstance:
       propertyPath: m_Name
       value: Rock Cliff 5
       objectReference: {fileID: 0}
-    m_RemovedComponents: []
+    m_RemovedComponents:
+    - {fileID: 4742473837712756890, guid: 6d8861f3dd3ad3a4fb0162a75cb991b7, type: 3}
     m_RemovedGameObjects: []
     m_AddedGameObjects: []
     m_AddedComponents: []
   m_SourcePrefab: {fileID: 100100000, guid: 6d8861f3dd3ad3a4fb0162a75cb991b7, type: 3}
+--- !u!23 &3632423741428655216 stripped
+MeshRenderer:
+  m_CorrespondingSourceObject: {fileID: 7153388176165810453, guid: 6d8861f3dd3ad3a4fb0162a75cb991b7,
+    type: 3}
+  m_PrefabInstance: {fileID: 5849338641630582117}
+  m_PrefabAsset: {fileID: 0}
+--- !u!23 &4810216176534291628 stripped
+MeshRenderer:
+  m_CorrespondingSourceObject: {fileID: -7787756606800703031, guid: 6d8861f3dd3ad3a4fb0162a75cb991b7,
+    type: 3}
+  m_PrefabInstance: {fileID: 5849338641630582117}
+  m_PrefabAsset: {fileID: 0}
 --- !u!4 &6244170504402776718 stripped
 Transform:
   m_CorrespondingSourceObject: {fileID: -8679921383154817045, guid: 6d8861f3dd3ad3a4fb0162a75cb991b7,
+    type: 3}
+  m_PrefabInstance: {fileID: 5849338641630582117}
+  m_PrefabAsset: {fileID: 0}
+--- !u!23 &6667263151559531627 stripped
+MeshRenderer:
+  m_CorrespondingSourceObject: {fileID: -8238238196583200498, guid: 6d8861f3dd3ad3a4fb0162a75cb991b7,
+    type: 3}
+  m_PrefabInstance: {fileID: 5849338641630582117}
+  m_PrefabAsset: {fileID: 0}
+--- !u!23 &8321324924837823379 stripped
+MeshRenderer:
+  m_CorrespondingSourceObject: {fileID: 2474251282539042550, guid: 6d8861f3dd3ad3a4fb0162a75cb991b7,
     type: 3}
   m_PrefabInstance: {fileID: 5849338641630582117}
   m_PrefabAsset: {fileID: 0}

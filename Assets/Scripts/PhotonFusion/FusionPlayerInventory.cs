@@ -267,9 +267,74 @@ public class FusionPlayerInventory : NetworkBehaviour
         if (ignoreRaycastLayer >= 0) mask &= ~(1 << ignoreRaycastLayer);
 
         Vector3 rayStart = desiredPosition + Vector3.up * 8f;
-        if (Physics.Raycast(rayStart, Vector3.down, out RaycastHit hit, 30f, mask, QueryTriggerInteraction.Ignore))
+        // RaycastAll: raycast tunggal bisa kena mesh falling-proxy pohon yang masih
+        // berdiri sesaat setelah ditebang (Lifetime 6s), sehingga drop melayang di
+        // udara di atas pohon yang sedang roboh dan tidak pernah bisa diambil.
+        RaycastHit[] hits = Physics.RaycastAll(rayStart, Vector3.down, 30f, mask, QueryTriggerInteraction.Ignore);
+        if (hits != null && hits.Length > 0)
         {
-            return hit.point + Vector3.up * 0.15f;
+            float nearestGroundDistance = float.MaxValue;
+            Vector3 nearestGroundPoint = default;
+            bool found = false;
+            // Terrain asli bisa memberi dua hit (heightmap LOD). Pilih TerrainCollider
+            // PALING DALAM (jarak terbesar) sebagai permukaan tanah sejati.
+            float deepestTerrainDistance = float.MaxValue;
+            Vector3 deepestTerrainPoint = default;
+            bool foundTerrain = false;
+            for (int i = 0; i < hits.Length; i++)
+            {
+                RaycastHit hit = hits[i];
+                if (hit.collider == null)
+                {
+                    continue;
+                }
+
+                // Lewati falling-proxy pohon (child dari pivot "FallingTerrainTree_*").
+                Transform scan = hit.collider.transform;
+                bool isFallingProxy = false;
+                while (scan != null)
+                {
+                    if (scan.name.StartsWith("FallingTerrainTree"))
+                    {
+                        isFallingProxy = true;
+                        break;
+                    }
+
+                    scan = scan.parent;
+                }
+
+                if (isFallingProxy)
+                {
+                    continue;
+                }
+
+                if (hit.distance < nearestGroundDistance)
+                {
+                    nearestGroundDistance = hit.distance;
+                    nearestGroundPoint = hit.point;
+                    found = true;
+                }
+
+                if (hit.collider is TerrainCollider)
+                {
+                    if (hit.distance > deepestTerrainDistance || !foundTerrain)
+                    {
+                        deepestTerrainDistance = hit.distance;
+                        deepestTerrainPoint = hit.point;
+                        foundTerrain = true;
+                    }
+                }
+            }
+
+            if (foundTerrain)
+            {
+                return deepestTerrainPoint + Vector3.up * 0.15f;
+            }
+
+            if (found)
+            {
+                return nearestGroundPoint + Vector3.up * 0.15f;
+            }
         }
 
         return desiredPosition;

@@ -47,6 +47,7 @@ public static class PlayerWarmthSelfTest
         so.ApplyModifiedProperties();
 
         go.SetActive(true);
+        ((PlayerWarmthSystem)probe).ResetWarmthForTest();
         var survProbe = go.AddComponent<PlayerSurvivalSystem>();
 
         // Baca warmth via reflection setelah 1 frame logika (hindari race timing editor:

@@ -103,6 +103,32 @@ public class DraggableInventoryUI : MonoBehaviour
 
     private void Update()
     {
+        // Self-heal: saat Start, panel PlayerInventoryUI (Canvas/panel player) bisa belum
+        // ada sehingga grid kosong. Coba setup ulang tiap frame ringan sampai terisi.
+        // Juga rebuild jika slot GO sudah di-destroy (panel dibuat ulang PlayerInventoryUI).
+        bool slotsValid = initialized
+            && slotDataList.Count > 0
+            && slotDataList[0].slotObject != null;
+        if (!slotsValid)
+        {
+            initialized = false;
+            SetupSlots();
+        }
+
+        // Self-heal drag wiring: Start bisa berjalan sebelum player spawned (enabled=false
+        // → Start tidak pernah dipanggil ulang), sehingga OnSlotDragStart/End tidak
+        // pernah ter-subscribe dan drag hotbar tidak pernah sampai ke sini.
+        // Re-subscribe tiap frame ringan (idempotent: -= sebelum +=).
+        if (hotbarUI == null)
+        {
+            hotbarUI = GetComponent<MobileHotbarUI>();
+        }
+
+        if (hotbarUI != null)
+        {
+            SetupHotbarDrag();
+        }
+
         if (draggedIcon != null)
         {
             draggedIcon.transform.position = Input.mousePosition;
@@ -111,14 +137,58 @@ public class DraggableInventoryUI : MonoBehaviour
 
     private void SetupSlots()
     {
-        if (initialized || iconDatabase == null)
+        if (initialized)
         {
             return;
+        }
+
+        // Icon DB opsional (sama seperti MobileHotbarUI): grid tetap dibangun tanpa ikon.
+        if (iconDatabase == null)
+        {
+            iconDatabase = Resources.Load<ItemIconDatabase>("ItemIconDB");
+            if (iconDatabase == null)
+            {
+                ItemIconDatabase[] dbs = Resources.FindObjectsOfTypeAll<ItemIconDatabase>();
+                if (dbs != null && dbs.Length > 0)
+                {
+                    iconDatabase = dbs[0];
+                }
+            }
         }
 
         slotDataList.Clear();
 
         Transform itemsTransform = FindItemsTransform();
+        if (itemsTransform != null)
+        {
+            // PlayerInventoryUI membuat label teks bernama "Items" di panelnya — bukan grid.
+            // Hanya pakai "Items" yang punya child Slot_N (grid sungguhan); label menyebabkan
+            // SetupSlots "sukses" dengan 0 slot dan drag drop tidak pernah bekerja.
+            bool hasSlots = false;
+            for (int i = 0; i < 32; i++)
+            {
+                if (FindDeepChild(itemsTransform, $"Slot_{i}") != null)
+                {
+                    hasSlots = true;
+                    break;
+                }
+            }
+
+            if (!hasSlots)
+            {
+                itemsTransform = null;
+            }
+        }
+
+        if (itemsTransform == null)
+        {
+            // Scene ini tidak punya struktur "Inventory UI/Items/Slot_N" (hanya Gameplay
+            // yang dibuat manual). Tanpa grid, drag hotbar → inventory tidak pernah
+            // bisa karena GetInventorySlotFromMouse tidak menemukan Slot_N. Bangun grid
+            // runtime sebagai drop target.
+            itemsTransform = CreateRuntimeGrid();
+        }
+
         if (itemsTransform == null)
         {
             return;
@@ -166,7 +236,9 @@ public class DraggableInventoryUI : MonoBehaviour
             slotDataList.Add(slotData);
         }
 
-        initialized = true;
+        // Tandai siap hanya jika benar-benar ada slot ter-wire; kalau 0 (mis. label
+        // "Items" palsu / grid belum terbentuk), self-heal Update akan mencoba lagi.
+        initialized = slotDataList.Count > 0;
     }
 
     private void AddDragEvents(InventorySlotData slotData)
@@ -428,6 +500,16 @@ public class DraggableInventoryUI : MonoBehaviour
     {
         if (hotbarUI == null)
         {
+            hotbarUI = GetComponent<MobileHotbarUI>();
+        }
+
+        if (hotbarUI == null)
+        {
+            hotbarUI = FindAnyObjectByType<MobileHotbarUI>();
+        }
+
+        if (hotbarUI == null)
+        {
             return;
         }
 
@@ -570,5 +652,96 @@ public class DraggableInventoryUI : MonoBehaviour
         }
 
         return null;
+    }
+
+    /// <summary>
+    /// Bangun grid inventory runtime (fallback untuk scene tanpa "Inventory UI/Items/Slot_N").
+    /// Nama GO mengikuti konvensi yang dicari GetInventorySlotFromMouse: Slot_N di bawah
+    /// "Items" dengan grandparent bernama mengandung "Inventory".
+    /// </summary>
+    private Transform CreateRuntimeGrid()
+    {
+        Canvas canvas = FindObjectOfType<Canvas>();
+        if (canvas == null)
+        {
+            return null;
+        }
+
+        // PENTING: JANGAN reuse panel "Inventory UI" milik PlayerInventoryUI —
+        // OnDisable-nya menjalankan CleanupRuntimeGeneratedUI yang menghancurkan
+        // panel runtime-nya BESERTA grid kita (slotObject destroyed → drag mati).
+        // Buat panel terpisah yang tidak punya lifecycle bergantung pada comp lain.
+        GameObject panelObj = new GameObject("Inventory Drag Grid", typeof(RectTransform), typeof(Image));
+        var panel = panelObj.transform;
+        panel.SetParent(canvas.transform, false);
+        var panelRect = (RectTransform)panel;
+        panelRect.anchorMin = new Vector2(0f, 1f);
+        panelRect.anchorMax = new Vector2(0f, 1f);
+        panelRect.pivot = new Vector2(0f, 1f);
+        panelRect.anchoredPosition = new Vector2(24f, -90f);
+        var panelImage = panelObj.GetComponent<Image>();
+        panelImage.color = new Color(0.08f, 0.12f, 0.18f, 0.85f);
+
+        GameObject itemsObj = new GameObject("Items", typeof(RectTransform));
+        var items = itemsObj.transform;
+        items.SetParent(panel, false);
+        var itemsRect = (RectTransform)items;
+        itemsRect.anchorMin = Vector2.zero;
+        itemsRect.anchorMax = Vector2.one;
+        itemsRect.offsetMin = new Vector2(12f, 12f);
+        itemsRect.offsetMax = new Vector2(-12f, -12f);
+
+        var layout = itemsObj.AddComponent<GridLayoutGroup>();
+        layout.cellSize = new Vector2(56f, 56f);
+        layout.spacing = new Vector2(6f, 6f);
+        layout.constraint = GridLayoutGroup.Constraint.FixedColumnCount;
+        layout.constraintCount = 4;
+
+        int total = inventory != null ? Mathf.Min(maxSlots, inventory.InventorySlotCount) : maxSlots;
+        for (int i = 0; i < total; i++)
+        {
+            string slotName = $"Slot_{i}";
+            if (FindDeepChild(items, slotName) != null)
+            {
+                continue;
+            }
+
+            GameObject slotObj = new GameObject(slotName, typeof(RectTransform), typeof(Image), typeof(EventTrigger));
+            slotObj.transform.SetParent(items, false);
+            var bg = slotObj.GetComponent<Image>();
+            bg.color = new Color(0.16f, 0.2f, 0.28f, 0.9f);
+            bg.raycastTarget = true;
+
+            GameObject iconObj = new GameObject("ItemIcon", typeof(RectTransform), typeof(Image));
+            iconObj.transform.SetParent(slotObj.transform, false);
+            var iconRect = (RectTransform)iconObj.transform;
+            iconRect.anchorMin = Vector2.zero;
+            iconRect.anchorMax = Vector2.one;
+            iconRect.offsetMin = new Vector2(6f, 6f);
+            iconRect.offsetMax = new Vector2(-6f, -6f);
+            var icon = iconObj.GetComponent<Image>();
+            icon.raycastTarget = false;
+            icon.enabled = false;
+
+            GameObject countObj = new GameObject("CountTextInventory", typeof(RectTransform), typeof(TextMeshProUGUI));
+            countObj.transform.SetParent(iconObj.transform, false);
+            var countRect = (RectTransform)countObj.transform;
+            countRect.anchorMin = new Vector2(1f, 0f);
+            countRect.anchorMax = new Vector2(1f, 0f);
+            countRect.pivot = new Vector2(1f, 0f);
+            countRect.anchoredPosition = new Vector2(-2f, 2f);
+            countRect.sizeDelta = new Vector2(40f, 22f);
+            var countText = countObj.GetComponent<TextMeshProUGUI>();
+            countText.text = string.Empty;
+            countText.fontSize = 16f;
+            countText.fontStyle = FontStyles.Bold;
+            countText.color = Color.white;
+            countText.alignment = TextAlignmentOptions.Right;
+            countText.raycastTarget = false;
+            countText.gameObject.SetActive(false);
+        }
+
+        Debug.Log($"[DraggableInventoryUI] Runtime inventory grid dibuat ({total} slot) sebagai drop target drag & drop.");
+        return items;
     }
 }

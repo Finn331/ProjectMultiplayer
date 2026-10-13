@@ -22,6 +22,15 @@ using UnityEngine;
 ///   Strategi ini menghindari "terlalu cepat" yang terjadi saat raycast dijadikan
 ///   trigger utama (kaki menyentuh tanah tiap frame, 2x per cycle).
 ///   Default stride: walk 1.4m, run 2.2m, sprint 2.8m → ~2.0-2.7 langkah/detik (natural).
+/// - V5 (sekarang): FIX SUMBER KECEPATAN + tuning cadence.
+///   BUG: `GetSpeed()` memakai `CharacterController.velocity`, yang membagi perpindahan
+///   tick Fusion (0.03125s @ TickRate 32) dengan `Time.fixedDeltaTime` (0.02s) →
+///   kecepatan terbaca 1.5625x terlalu tinggi. Jalan 3.0 m/s terbaca 4.69 m/s sehingga
+///   melewati `runSpeedThreshold` (3.4) dan SFX LARI diputar saat jalan.
+///   FIX: pakai `FusionPlayerMovement.AnimatorPlanarVelocity` (kecepatan planar sebenarnya),
+///   fallback ke delta posisi (benar untuk player remote).
+///   Tuning: walkStepLength 1.4→1.6 (cadence jalan @3.0 m/s: 2.14 → 1.88 langkah/detik),
+///   sprintStepLength 2.8→2.3 (cadence sprint @6.5 m/s: 2.32 → 2.83 langkah/detik).
 ///
 /// Desain:
 /// - Stride timer: `stepTimer -= dt`; saat <= 0 → trigger + `stepTimer = stepLength/speed`
@@ -51,12 +60,12 @@ public class PlayerFootstepAudio : MonoBehaviour
     [SerializeField] private AudioClip[] jumpDownClips;
 
     [Header("Timing")]
-    [Tooltip("Panjang satu langkah dalam meter saat jalan pelan. Standar manusia langkah pendek: 0.7-0.8m. Nilai ini akan diinterpretasikan sebagai stride (2 langkah = 1 stride cycle).")]
-    [SerializeField, Range(0.3f, 3f)] private float walkStepLength = 1.4f;
+    [Tooltip("Panjang langkah dalam meter saat jalan pelan. Cadence = kecepatan / nilai ini. Pada gait jalan SAS (3.0 m/s): 1.6m -> 1.88 langkah/detik (cadence jalan manusia 1.7-2.0).")]
+    [SerializeField, Range(0.3f, 3f)] private float walkStepLength = 1.6f;
     [Tooltip("Panjang satu langkah (stride) dalam meter saat lari. Standar pelari: 1.8-2.2m.")]
     [SerializeField, Range(0.5f, 4f)] private float runStepLength = 2.2f;
-    [Tooltip("Panjang satu langkah (stride) dalam meter saat sprint. Standar sprinter: 2.5-3.0m.")]
-    [SerializeField, Range(0.6f, 4f)] private float sprintStepLength = 2.8f;
+    [Tooltip("Panjang langkah (stride) dalam meter saat sprint. Pada gait sprint SAS (6.5 m/s): 2.3m -> 2.83 langkah/detik.")]
+    [SerializeField, Range(0.5f, 4f)] private float sprintStepLength = 2.3f;
     [Tooltip("Interval minimum antar langkah (anti double-play saat frame hitch).")]
     [SerializeField, Range(0.05f, 0.4f)] private float minStepInterval = 0.30f;
     [Tooltip("Interval maksimum antar langkah (anti jeda terlalu panjang saat jalan super pelan).")]
@@ -110,10 +119,8 @@ public class PlayerFootstepAudio : MonoBehaviour
     private CharacterController controller;
     private int isGroundedHash;
     private int verticalVelocityHash;
-    private int speedHash;
     private bool hasIsGroundedParam;
     private bool hasVerticalVelocityParam;
-    private bool hasSpeedParam;
 
     // Timer & state
     private float stepTimer;
@@ -181,13 +188,11 @@ public class PlayerFootstepAudio : MonoBehaviour
         {
             hasIsGroundedParam = false;
             hasVerticalVelocityParam = false;
-            hasSpeedParam = false;
             return;
         }
 
         isGroundedHash = Animator.StringToHash(isGroundedParam);
         verticalVelocityHash = Animator.StringToHash(verticalVelocityParam);
-        speedHash = Animator.StringToHash(speedParam);
 
         // Cache parameter existence — hindari GetComponent warning tiap frame.
         var parameters = animator.parameters;
@@ -195,7 +200,6 @@ public class PlayerFootstepAudio : MonoBehaviour
         {
             if (parameters[i].name == isGroundedParam) hasIsGroundedParam = true;
             else if (parameters[i].name == verticalVelocityParam) hasVerticalVelocityParam = true;
-            else if (parameters[i].name == speedParam) hasSpeedParam = true;
         }
     }
 
@@ -310,22 +314,32 @@ public class PlayerFootstepAudio : MonoBehaviour
         return 0f;
     }
 
-    /// <summary>Speed (m/s). Prioritas: controller.velocity aktual > Animator param > position delta.
-    /// controller.velocity dipakai sebagai primary karena merefleksikan gerakan fisik real-time
-    /// (tanpa lag animator param yang diisi network/Fusion).</summary>
+    /// <summary>Kecepatan planar SEBENARNYA (m/s) yang dipakai untuk menggeser player.</summary>
+    /// <remarks>
+    /// JANGAN memakai <c>CharacterController.velocity</c> di sini.
+    /// SAS (FPSMovement) dan <c>FusionPlayerMovement</c> menggeser player memakai delta
+    /// TICK Fusion (<c>Runner.DeltaTime</c> = 1/32 = 0.03125 s), sedangkan
+    /// <c>CharacterController.velocity</c> membagi perpindahan itu dengan
+    /// <c>Time.deltaTime</c> saat <c>Move()</c> dipanggil — di dalam FixedUpdateNetwork
+    /// nilainya <c>Time.fixedDeltaTime</c> = 0.02 s (ProjectSettings).
+    /// Akibatnya kecepatan terbaca 0.03125/0.02 = <b>1.5625x terlalu tinggi</b>:
+    /// jalan 3.0 m/s terbaca 4.69 m/s, melewati <c>runSpeedThreshold</c> (3.4), sehingga
+    /// SFX LARI ikut diputar saat jalan — persis keluhan "jalan terdengar seperti lari".
+    /// <c>AnimatorPlanarVelocity</c> berisi kecepatan planar sebenarnya (m/s), benar
+    /// untuk pemain lokal (input authority).
+    /// </remarks>
     private float GetSpeed()
     {
-        if (controller != null)
+        if (movement != null)
         {
-            Vector3 v = controller.velocity;
-            v.y = 0f;
-            float mag = v.magnitude;
+            Vector3 planar = movement.AnimatorPlanarVelocity;
+            planar.y = 0f;
+            float mag = planar.magnitude;
             if (mag > 0.001f) return mag;
         }
-        if (hasSpeedParam && animator != null)
-        {
-            return animator.GetFloat(speedHash);
-        }
+
+        // Fallback: delta posisi nyata. Benar untuk player remote yang di-interpolasi
+        // NetworkTransform tiap frame, dan kebal terhadap mismatch deltaTime di atas.
         return MeasureHSpeed();
     }
 
@@ -427,7 +441,7 @@ public class PlayerFootstepAudio : MonoBehaviour
             stepTimer = interval;
             PlayRandom(set, BaseVolume());
             Footfall?.Invoke((int)surface, hSpeed);
-            if (debugLogSteps) Debug.Log($"[Footstep] STEP {setName} surface={SurfaceNames[(int)surface]} hSpeed={hSpeed:F1} interval={interval:F2}s");
+            if (debugLogSteps) Debug.Log($"[Footstep] STEP {setName} surface={SurfaceNames[(int)surface]} hSpeed={hSpeed:F2} interval={interval:F3}s cadence={1f / interval:F2} langkah/detik");
         }
     }
 
@@ -435,14 +449,18 @@ public class PlayerFootstepAudio : MonoBehaviour
     private bool CheckFootDown()
     {
         if (controller == null) return false;
-        // Origin: titik di antara 2 kaki (bawah controller, offset sedikit ke dalam radius).
-        Vector3 origin = transform.position + Vector3.down * (controller.height * 0.5f - controller.radius * 0.5f);
-        float dist = groundCheckDist + controller.skinWidth;
+        // Origin: bawah kapsul CC dihitung dari pivot + center, BUKAN asumsi pivot=center.
+        // Rig SAS memakai pivot di kaki dengan center.y ~0.93 — formula lama
+        // (pos - (height*0.5 - radius*0.5)) menembak 0.7m ke dalam tanah sehingga
+        // raycast tidak pernah kena ground dan footstep walk tidak pernah bunyi.
+        float capsuleBottomLocal = controller.center.y - controller.height * 0.5f;
+        Vector3 origin = transform.position + Vector3.up * (capsuleBottomLocal + 0.05f);
+        float dist = groundCheckDist + controller.skinWidth + 0.15f;
         RaycastHit hit;
         if (Physics.Raycast(origin, Vector3.down, out hit, dist, ~0, QueryTriggerInteraction.Ignore))
         {
             // Hanya trigger jika benar-benar tanah (bukan langit/plafon).
-            return hit.distance <= groundCheckDist;
+            return hit.distance <= groundCheckDist + 0.15f;
         }
         return false;
     }

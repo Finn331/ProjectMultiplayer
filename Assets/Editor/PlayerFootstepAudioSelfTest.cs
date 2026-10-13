@@ -38,6 +38,7 @@ public static class PlayerFootstepAudioSelfTest
         // 3. LoadClipsFromResources mengisi set sesuai surface default (wood)
         var so = new SerializedObject(footstep);
         footstep.LoadClipsFromResources();
+        so.Update();
         SerializedProperty walkProp = so.FindProperty("walkClips");
         Check(walkProp != null && walkProp.arraySize > 0,
               "auto-load walkClips wood (" + (walkProp != null ? walkProp.arraySize : 0) + ")");
