@@ -79,7 +79,7 @@ public class WildlifeManager : MonoBehaviour
             return;
         }
 
-        if (Instance != null || FindObjectOfType<WildlifeManager>() != null)
+        if (Instance != null || FindAnyObjectByType<WildlifeManager>() != null)
         {
             return;
         }
@@ -120,9 +120,9 @@ public class WildlifeManager : MonoBehaviour
 
         triggerScanTimer = 0.5f;
 
-        foreach (Fusion.NetworkRunner runner in FindObjectsOfType<Fusion.NetworkRunner>())
+        foreach (Fusion.NetworkRunner runner in FindObjectsByType<Fusion.NetworkRunner>())
         {
-            if (!runner.IsRunning)
+            if (!PhotonFusionBootstrap.IsRunnerReadyToSpawn(runner))
             {
                 continue;
             }
@@ -158,7 +158,7 @@ public class WildlifeManager : MonoBehaviour
 
     private static Transform FindLocalAuthorityCharacter()
     {
-        foreach (Fusion.NetworkObject networkObject in FindObjectsOfType<Fusion.NetworkObject>())
+        foreach (Fusion.NetworkObject networkObject in FindObjectsByType<Fusion.NetworkObject>())
         {
             if (networkObject.GetComponent<FusionPlayerSurvival>() != null
                 && networkObject.HasStateAuthority
@@ -190,7 +190,7 @@ public class WildlifeManager : MonoBehaviour
         // NavMesh.AllAreas (semua layer), jadi collider hewan yang sudah ter-spawn —
         // kasus klien yang join di tengah sesi — akan ikut dibake sebagai "platform
         // tak terlihat" setinggi badan hewan. Tandai subtree hewan untuk diabaikan.
-        foreach (AnimalAI animal in FindObjectsOfType<AnimalAI>())
+        foreach (AnimalAI animal in FindObjectsByType<AnimalAI>())
         {
             if (animal == null)
             {
@@ -381,7 +381,7 @@ public class WildlifeManager : MonoBehaviour
             TrySpawn(masterRunner, prefab, fox, center, minDistanceFromPlayer);
         }
 
-        int animalCount = FindObjectsOfType<AnimalAI>().Length;
+        int animalCount = FindObjectsByType<AnimalAI>().Length;
         Debug.Log("[WildlifeManager] spawn networked selesai: " + animalCount + " hewan.");
         WildlifeTestLog("SPAWN DONE - animals=" + animalCount);
     }
@@ -394,6 +394,11 @@ public class WildlifeManager : MonoBehaviour
 
     private void TrySpawn(Fusion.NetworkRunner runner, GameObject prefab, SpeciesConfig config, Vector3 center, float minDistance)
     {
+        if (!PhotonFusionBootstrap.IsRunnerReadyToSpawn(runner))
+        {
+            return;
+        }
+
         const int MaxAttempts = 24;
         for (int attempt = 0; attempt < MaxAttempts; attempt++)
         {

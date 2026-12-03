@@ -129,7 +129,7 @@ public class PhotonFusionRoomController : MonoBehaviour
         PhotonFusionBootstrap resolvedBootstrap = bootstrap;
         if (resolvedBootstrap == null)
         {
-            resolvedBootstrap = FindObjectOfType<PhotonFusionBootstrap>(true);
+            resolvedBootstrap = FindAnyObjectByType<PhotonFusionBootstrap>(FindObjectsInactive.Include);
         }
 
         bootstrap = resolvedBootstrap;
@@ -188,7 +188,7 @@ public class PhotonFusionRoomController : MonoBehaviour
 
     private static Component FindSceneLoader()
     {
-        MonoBehaviour[] behaviours = FindObjectsOfType<MonoBehaviour>(true);
+        MonoBehaviour[] behaviours = FindObjectsByType<MonoBehaviour>(FindObjectsInactive.Include);
         for (int i = 0; i < behaviours.Length; i++)
         {
             if (behaviours[i] != null && behaviours[i].GetType().Name == "PhotonFusionSceneLoader")

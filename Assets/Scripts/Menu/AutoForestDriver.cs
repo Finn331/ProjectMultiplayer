@@ -25,7 +25,7 @@ public class AutoForestDriver : MonoBehaviour
 
     public static void CreateFromCommandLine()
     {
-        if (FindObjectOfType<AutoForestDriver>() != null)
+        if (FindAnyObjectByType<AutoForestDriver>() != null)
         {
             return;
         }
@@ -62,7 +62,7 @@ public class AutoForestDriver : MonoBehaviour
 
         if (bootstrap == null)
         {
-            bootstrap = FindObjectOfType<PhotonFusionBootstrap>();
+            bootstrap = FindAnyObjectByType<PhotonFusionBootstrap>();
         }
 
         if (bootstrap == null || bootstrap.Runner == null || !bootstrap.Runner.IsRunning)
@@ -80,7 +80,7 @@ public class AutoForestDriver : MonoBehaviour
 
         // Tunggu karakter lokal: bukti bahwa spawn awal di scene sekarang selesai.
         bool localCharacterReady = false;
-        foreach (Fusion.NetworkObject networkObject in FindObjectsOfType<Fusion.NetworkObject>())
+        foreach (Fusion.NetworkObject networkObject in FindObjectsByType<Fusion.NetworkObject>())
         {
             if (networkObject.StateAuthority == runner.LocalPlayer
                 && networkObject.name.Contains("FusionPlayer"))

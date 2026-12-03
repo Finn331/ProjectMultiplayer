@@ -506,10 +506,10 @@ public class StorageChest : NetworkBehaviour
         return playerInventory != null;
     }
 
-    [ServerRpc(RequireOwnership = false)]
-    private void RequestStoreServerRpc(int playerSlotIndex, int chestSlotIndex, int requestedAmount, ServerRpcParams serverRpcParams = default)
+    [Rpc(SendTo.Server, InvokePermission = RpcInvokePermission.Everyone)]
+    private void RequestStoreServerRpc(int playerSlotIndex, int chestSlotIndex, int requestedAmount, RpcParams rpcParams = default)
     {
-        if (!this.TryGetPlayerInventoryForClient(serverRpcParams.Receive.SenderClientId, out PlayerInventory playerInventory))
+        if (!this.TryGetPlayerInventoryForClient(rpcParams.Receive.SenderClientId, out PlayerInventory playerInventory))
         {
             return;
         }
@@ -522,10 +522,10 @@ public class StorageChest : NetworkBehaviour
         this.StoreFromPlayer(playerInventory, playerSlotIndex, chestSlotIndex, requestedAmount);
     }
 
-    [ServerRpc(RequireOwnership = false)]
-    private void RequestTakeServerRpc(int chestSlotIndex, int preferredPlayerSlotIndex, int requestedAmount, ServerRpcParams serverRpcParams = default)
+    [Rpc(SendTo.Server, InvokePermission = RpcInvokePermission.Everyone)]
+    private void RequestTakeServerRpc(int chestSlotIndex, int preferredPlayerSlotIndex, int requestedAmount, RpcParams rpcParams = default)
     {
-        if (!this.TryGetPlayerInventoryForClient(serverRpcParams.Receive.SenderClientId, out PlayerInventory playerInventory))
+        if (!this.TryGetPlayerInventoryForClient(rpcParams.Receive.SenderClientId, out PlayerInventory playerInventory))
         {
             return;
         }

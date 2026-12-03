@@ -79,12 +79,12 @@ public class FPSControllerMobile : MonoBehaviour
 
         if (moveJoystick == null)
         {
-            moveJoystick = FindObjectOfType<FloatingJoystick>();
+            moveJoystick = FindAnyObjectByType<FloatingJoystick>();
         }
 
         if (lookArea == null)
         {
-            lookArea = FindObjectOfType<LookArea>();
+            lookArea = FindAnyObjectByType<LookArea>();
         }
 
         if (!injuredAnimationController)
@@ -153,12 +153,12 @@ public class FPSControllerMobile : MonoBehaviour
 
         if (moveJoystick == null)
         {
-            moveJoystick = FindObjectOfType<FloatingJoystick>(true);
+            moveJoystick = FindAnyObjectByType<FloatingJoystick>(FindObjectsInactive.Include);
         }
 
         if (lookArea == null)
         {
-            lookArea = FindObjectOfType<LookArea>(true);
+            lookArea = FindAnyObjectByType<LookArea>(FindObjectsInactive.Include);
         }
 
         if (!mainCamera)
@@ -531,7 +531,7 @@ public class FPSControllerMobile : MonoBehaviour
 
     private Button FindJumpButtonInScene()
     {
-        Button[] buttons = FindObjectsOfType<Button>(true);
+        Button[] buttons = FindObjectsByType<Button>(FindObjectsInactive.Include);
         string keyword = string.IsNullOrWhiteSpace(jumpButtonNameContains)
             ? "jump"
             : jumpButtonNameContains.Trim().ToLowerInvariant();

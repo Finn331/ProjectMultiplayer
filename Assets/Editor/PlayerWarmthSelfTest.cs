@@ -23,7 +23,7 @@ public static class PlayerWarmthSelfTest
         Check(survival != null, "PlayerSurvivalSystem on prefab");
 
         // 2. DayNightCycle ada di scene Environment (buka dulu kalau perlu)
-        var cycle = Object.FindObjectOfType<DayNightCycle>();
+        var cycle = Object.FindAnyObjectByType<DayNightCycle>();
         Check(cycle != null, "DayNightCycle in active scene");
 
         // 3. CampfireCooking type punya IsLitValue accessor

@@ -81,7 +81,7 @@ public class MainMenuPrototypeUIBuilder : MonoBehaviour
     {
         if (targetController == null)
         {
-            targetController = FindObjectOfType<MainMenuController>(true);
+            targetController = FindAnyObjectByType<MainMenuController>(FindObjectsInactive.Include);
         }
 
         if (targetController == null)
@@ -93,7 +93,7 @@ public class MainMenuPrototypeUIBuilder : MonoBehaviour
 
         if (targetBootstrap == null)
         {
-            targetBootstrap = FindObjectOfType<PhotonFusionBootstrap>(true);
+            targetBootstrap = FindAnyObjectByType<PhotonFusionBootstrap>(FindObjectsInactive.Include);
         }
 
         if (targetBootstrap == null)
@@ -105,7 +105,7 @@ public class MainMenuPrototypeUIBuilder : MonoBehaviour
 
     private void EnsureCanvasAndEventSystem()
     {
-        canvas = FindObjectOfType<Canvas>(true);
+        canvas = FindAnyObjectByType<Canvas>(FindObjectsInactive.Include);
         if (canvas == null)
         {
             GameObject canvasObject = new GameObject("Canvas", typeof(Canvas), typeof(CanvasScaler), typeof(GraphicRaycaster));
@@ -118,7 +118,7 @@ public class MainMenuPrototypeUIBuilder : MonoBehaviour
             scaler.matchWidthOrHeight = 0.5f;
         }
 
-        if (FindObjectOfType<EventSystem>(true) == null)
+        if (FindAnyObjectByType<EventSystem>(FindObjectsInactive.Include) == null)
         {
             new GameObject("EventSystem", typeof(EventSystem), typeof(StandaloneInputModule));
         }
@@ -301,7 +301,7 @@ public class MainMenuPrototypeUIBuilder : MonoBehaviour
         text.fontStyle = fontStyle;
         text.alignment = align;
         text.color = textColor;
-        text.enableWordWrapping = true;
+        text.textWrappingMode = TextWrappingModes.Normal;
         return text;
     }
 

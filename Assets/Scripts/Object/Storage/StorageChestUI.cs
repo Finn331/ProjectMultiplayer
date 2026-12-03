@@ -573,7 +573,7 @@ public class StorageChestUI : MonoBehaviour
         label.fontStyle = fontStyle;
         label.color = color;
         label.alignment = alignment;
-        label.enableWordWrapping = false;
+        label.textWrappingMode = TextWrappingModes.NoWrap;
         label.raycastTarget = false;
         return label;
     }

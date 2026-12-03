@@ -425,7 +425,7 @@ public class BuildingPiece : NetworkBehaviour
 
     private void SpawnResourceDrop(ItemType itemType, int amount, Vector3 position)
     {
-        FusionPlayerInventory[] handlers = FindObjectsOfType<FusionPlayerInventory>();
+        FusionPlayerInventory[] handlers = FindObjectsByType<FusionPlayerInventory>();
         for (int i = 0; i < handlers.Length; i++)
         {
             FusionPlayerInventory handler = handlers[i];
@@ -452,7 +452,7 @@ public class BuildingPiece : NetworkBehaviour
 
     private CraftingRecipe GetCraftRecipe(BuildingPieceType pieceType)
     {
-        var system = FindObjectOfType<BandageCraftingSystem>();
+        var system = FindAnyObjectByType<BandageCraftingSystem>();
         if (system == null) return null;
         ItemType outputType = pieceType switch
         {

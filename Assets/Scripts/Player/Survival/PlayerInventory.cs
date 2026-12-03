@@ -176,6 +176,11 @@ public class PlayerInventory : MonoBehaviour
         switch (itemType)
         {
             case ItemType.Axe:
+            case ItemType.FirearmMk23Mod0:
+            case ItemType.FirearmAK12:
+            case ItemType.FirearmAK74N:
+            case ItemType.FirearmMk18:
+            case ItemType.FirearmFAL:
             case ItemType.CraftingTable:
             case ItemType.Campfire:
             case ItemType.Wood:

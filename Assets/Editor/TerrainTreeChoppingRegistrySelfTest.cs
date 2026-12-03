@@ -115,7 +115,7 @@ public static class TerrainTreeChoppingRegistrySelfTest
             EditorSceneManager.OpenScene(EnvironmentScenePath, OpenSceneMode.Single);
         }
 
-        Terrain[] terrains = Object.FindObjectsOfType<Terrain>(true);
+        Terrain[] terrains = Object.FindObjectsByType<Terrain>(FindObjectsInactive.Include);
         Expect(terrains.Length > 0, "Environment scene should contain Terrain objects.");
 
         int treeCount = 0;
@@ -128,7 +128,7 @@ public static class TerrainTreeChoppingRegistrySelfTest
         }
         Expect(treeCount > 0, "Environment scene should contain Terrain tree instances.");
 
-        TerrainTreeChoppingRegistry[] registries = Object.FindObjectsOfType<TerrainTreeChoppingRegistry>(true);
+        TerrainTreeChoppingRegistry[] registries = Object.FindObjectsByType<TerrainTreeChoppingRegistry>(FindObjectsInactive.Include);
         Expect(registries.Length == 1, "Environment scene should contain exactly one TerrainTreeChoppingRegistry, got " + registries.Length + ".");
         Debug.Log("TerrainTreeChoppingRegistry environment validation passed.");
     }

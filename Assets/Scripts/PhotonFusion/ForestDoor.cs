@@ -20,7 +20,7 @@ public class ForestDoor : MonoBehaviour
     {
         if (sceneLoader == null)
         {
-            sceneLoader = FindObjectOfType<PhotonFusionSceneLoader>(true);
+            sceneLoader = FindAnyObjectByType<PhotonFusionSceneLoader>(FindObjectsInactive.Include);
         }
     }
 }

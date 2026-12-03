@@ -26,7 +26,7 @@ public static class ForestMobileOptimizationSelfTest
             EditorSceneManager.OpenScene(EnvironmentScenePath, OpenSceneMode.Single);
         }
 
-        Terrain[] terrains = Object.FindObjectsOfType<Terrain>(true);
+        Terrain[] terrains = Object.FindObjectsByType<Terrain>(FindObjectsInactive.Include);
         Expect(terrains.Length > 0, "Environment scene should contain Terrain objects.");
         Expect(File.Exists(OcclusionDataPath), "Environment occlusion culling data asset should exist at " + OcclusionDataPath + ".");
 
@@ -43,7 +43,7 @@ public static class ForestMobileOptimizationSelfTest
                 terrain.name + " should be marked Occludee Static for terrain occlusion.");
         }
 
-        Camera[] cameras = Object.FindObjectsOfType<Camera>(true);
+        Camera[] cameras = Object.FindObjectsByType<Camera>(FindObjectsInactive.Include);
         Expect(cameras.Length > 0, "Environment scene should contain at least one Camera.");
 
         for (int i = 0; i < cameras.Length; i++)

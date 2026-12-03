@@ -28,6 +28,40 @@ public class PhotonFusionBootstrap : MonoBehaviour, INetworkRunnerCallbacks
     public bool IsMasterClient => runner != null && runner.IsSharedModeMasterClient;
     public string GameplaySceneName => gameplaySceneName;
     public string ForestSceneName => forestSceneName;
+
+    /// <summary>Returns the active running NetworkRunner, preferring the bootstrap instance.</summary>
+    public static NetworkRunner FindRunningRunner()
+    {
+        if (instance != null && instance.runner != null && instance.runner.IsRunning)
+        {
+            return instance.runner;
+        }
+
+        NetworkRunner[] runners = FindObjectsByType<NetworkRunner>();
+        for (int i = 0; i < runners.Length; i++)
+        {
+            if (runners[i] != null && runners[i].IsRunning)
+            {
+                return runners[i];
+            }
+        }
+
+        return null;
+    }
+
+    /// <summary>Returns true only once the runner has finished Shared Mode session startup and can safely spawn NetworkObjects.</summary>
+    public static bool IsRunnerReadyToSpawn(NetworkRunner candidate)
+    {
+        return candidate != null
+            && candidate.IsRunning
+            && !candidate.IsStarting
+            && candidate.IsConnectedToServer
+            && candidate.IsInSession
+            && candidate.CanSpawn
+            && candidate.SessionInfo.IsValid
+            && candidate.LocalPlayer.IsRealPlayer
+            && candidate.Tick.Raw > 0;
+    }
     
     public IEnumerable<PlayerRef> ActivePlayers => runner != null ? runner.ActivePlayers : Array.Empty<PlayerRef>();
 
@@ -40,6 +74,7 @@ public class PhotonFusionBootstrap : MonoBehaviour, INetworkRunnerCallbacks
         }
 
         instance = this;
+        Application.runInBackground = true;
         DontDestroyOnLoad(gameObject);
     }
 
@@ -295,9 +330,17 @@ public class PhotonFusionBootstrap : MonoBehaviour, INetworkRunnerCallbacks
         // Only handle shutdown for the game runner, not the lobby runner
         if (runner != this.runner) return;
 
-        SetStatus("Photon shutdown: " + shutdownReason);
+        if (shutdownReason == ShutdownReason.PhotonCloudTimeout)
+        {
+            SetStatus("Photon shutdown: PhotonCloudTimeout (koneksi UDP ke Photon Cloud terputus/timeout; pastikan koneksi internet stabil).");
+        }
+        else
+        {
+            SetStatus("Photon shutdown: " + shutdownReason);
+        }
+
+        // CleanupRunner already invokes RunnerStopped when cleaning the active runner.
         CleanupRunner(true, runner);
-        RunnerStopped?.Invoke();
     }
 
     public void OnPlayerJoined(NetworkRunner runner, PlayerRef player)
@@ -316,7 +359,11 @@ public class PhotonFusionBootstrap : MonoBehaviour, INetworkRunnerCallbacks
     public void OnInput(NetworkRunner runner, NetworkInput input) { }
     public void OnInputMissing(NetworkRunner runner, PlayerRef player, NetworkInput input) { }
     public void OnConnectedToServer(NetworkRunner runner) { }
-    public void OnDisconnectedFromServer(NetworkRunner runner, NetDisconnectReason reason) { }
+    public void OnDisconnectedFromServer(NetworkRunner runner, NetDisconnectReason reason)
+    {
+        if (runner != this.runner) return;
+        SetStatus("Photon disconnected from server: " + reason);
+    }
     public void OnConnectRequest(NetworkRunner runner, NetworkRunnerCallbackArgs.ConnectRequest request, byte[] token) { request.Accept(); }
     public void OnConnectFailed(NetworkRunner runner, NetAddress remoteAddress, NetConnectFailedReason reason) { SetStatus("Photon connect failed: " + reason); }
     public void OnUserSimulationMessage(NetworkRunner runner, SimulationMessagePtr message) { }

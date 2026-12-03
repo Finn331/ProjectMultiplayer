@@ -16,7 +16,6 @@
     "com.unity.multiplayer.center": "1.0.1",
     "com.unity.netcode.gameobjects": "2.13.3",
     "com.unity.nuget.mono-cecil": "1.11.6",
-    "com.unity.pipeline": "0.6.0-exp.1",
     "com.unity.postprocessing": "3.5.4",
     "com.unity.render-pipelines.universal": "17.5.0",
     "com.unity.services.authentication": "3.7.4",
@@ -59,6 +58,7 @@
     "com.unity.modules.vehicles": "1.0.0",
     "com.unity.modules.video": "1.0.0",
     "com.unity.modules.wind": "1.0.0",
-    "com.unity.modules.xr": "1.0.0"
+    "com.unity.modules.xr": "1.0.0",
+    "com.unity.pipeline": "0.8.0-exp.1"
   }
 }

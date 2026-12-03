@@ -315,7 +315,7 @@ public class HotbarConsumeUI : MonoBehaviour
 
     private GameObject FindEatButtonObject()
     {
-        Button[] buttons = FindObjectsOfType<Button>(true);
+        Button[] buttons = FindObjectsByType<Button>(FindObjectsInactive.Include);
         string keyword = string.IsNullOrWhiteSpace(eatButtonNameContains)
             ? "eat"
             : eatButtonNameContains.Trim().ToLowerInvariant();

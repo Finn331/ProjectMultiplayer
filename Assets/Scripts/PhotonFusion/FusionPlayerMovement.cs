@@ -26,9 +26,6 @@ public class FusionPlayerMovement : NetworkBehaviour
     [SerializeField] private float lookSensitivity = 0.2f;
     [SerializeField] private float maxLookAngle = 80f;
 
-    [Header("Network")]
-    [SerializeField] private bool useNetworkTransform = true;
-
     private float verticalVelocity;
     private float xRotation;
     private float nextJumpButtonSearchTime;
@@ -125,12 +122,12 @@ public class FusionPlayerMovement : NetworkBehaviour
 
         if (moveJoystick == null)
         {
-            moveJoystick = FindObjectOfType<FloatingJoystick>(true);
+            moveJoystick = FindAnyObjectByType<FloatingJoystick>(FindObjectsInactive.Include);
         }
 
         if (lookArea == null)
         {
-            lookArea = FindObjectOfType<LookArea>(true);
+            lookArea = FindAnyObjectByType<LookArea>(FindObjectsInactive.Include);
         }
 
         if (cameraHolder == null)
@@ -286,7 +283,7 @@ public class FusionPlayerMovement : NetworkBehaviour
 
     private Button FindJumpButtonInScene()
     {
-        Button[] buttons = FindObjectsOfType<Button>(true);
+        Button[] buttons = FindObjectsByType<Button>(FindObjectsInactive.Include);
         string keyword = string.IsNullOrWhiteSpace(jumpButtonNameContains)
             ? "jump"
             : jumpButtonNameContains.Trim().ToLowerInvariant();

@@ -233,7 +233,7 @@ public class MainMenuController : MonoBehaviour
     {
         if (bootstrap == null)
         {
-            bootstrap = FindObjectOfType<PhotonFusionBootstrap>(true);
+            bootstrap = FindAnyObjectByType<PhotonFusionBootstrap>(FindObjectsInactive.Include);
         }
         if (bootstrap == null && PhotonFusionBootstrap.Instance != null)
         {
@@ -245,7 +245,7 @@ public class MainMenuController : MonoBehaviour
     {
         if (roomDirectoryClient == null)
         {
-            roomDirectoryClient = FindObjectOfType<RoomDirectoryClient>(true);
+            roomDirectoryClient = FindAnyObjectByType<RoomDirectoryClient>(FindObjectsInactive.Include);
         }
 
         if (roomDirectoryClient == null)

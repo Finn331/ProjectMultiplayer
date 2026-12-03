@@ -568,13 +568,13 @@ public class FusionPlayerInventory : NetworkBehaviour
         }
         else if (itemType == ItemType.Wood)
         {
-            FusionPlayerInventory instance = FindObjectOfType<FusionPlayerInventory>();
+            FusionPlayerInventory instance = FindAnyObjectByType<FusionPlayerInventory>();
             if (instance != null && instance.woodDropModelPrefab != null)
                 droppedObject = Instantiate(instance.woodDropModelPrefab, position, Quaternion.identity);
         }
         else if (itemType == ItemType.Stone)
         {
-            FusionPlayerInventory instance = FindObjectOfType<FusionPlayerInventory>();
+            FusionPlayerInventory instance = FindAnyObjectByType<FusionPlayerInventory>();
             if (instance != null && instance.stoneDropModelPrefab != null)
                 droppedObject = Instantiate(instance.stoneDropModelPrefab, position, Quaternion.identity);
         }
@@ -658,7 +658,7 @@ public class FusionPlayerInventory : NetworkBehaviour
 
     private static GameObject SpawnFoodDropObject(ItemType itemType, Vector3 position)
     {
-        FusionPlayerInventory instance = FindObjectOfType<FusionPlayerInventory>();
+        FusionPlayerInventory instance = FindAnyObjectByType<FusionPlayerInventory>();
         if (instance == null)
         {
             GameObject fallback = GameObject.CreatePrimitive(PrimitiveType.Cube);
@@ -709,7 +709,7 @@ public class FusionPlayerInventory : NetworkBehaviour
 
     private static bool TryCacheSceneDropTemplate(ItemType itemType)
     {
-        PickableItem[] items = FindObjectsOfType<PickableItem>(true);
+        PickableItem[] items = FindObjectsByType<PickableItem>(FindObjectsInactive.Include);
         for (int i = 0; i < items.Length; i++)
         {
             PickableItem candidate = items[i];
@@ -727,7 +727,7 @@ public class FusionPlayerInventory : NetworkBehaviour
 
     private static PickableItem FindMatchingScenePickup(Vector3 itemPosition, Vector3 pickerPosition, ItemType itemType, int requestedAmount, int sceneDropId)
     {
-        PickableItem[] items = FindObjectsOfType<PickableItem>(true);
+        PickableItem[] items = FindObjectsByType<PickableItem>(FindObjectsInactive.Include);
         PickableItem bestMatch = null;
         float bestDistanceSqr = sceneDropId != 0 ? float.MaxValue : 1.44f;
         PickableItem bestNearPicker = null;

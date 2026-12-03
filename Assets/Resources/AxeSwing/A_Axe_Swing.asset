@@ -14,11 +14,11 @@ MonoBehaviour:
   m_EditorClassIdentifier: FPSAnimationFramework.Runtime::KINEMATION.FPSAnimationFramework.Runtime.Playables.FPSAnimationAsset
   rigAsset: {fileID: 11400000, guid: 20c86149126a2b24cb88e9fc185cbd50, type: 2}
   clip: {fileID: 7400000, guid: 6ac8fcac1d4300b45a836d96f4f0ab26, type: 2}
-  mask: {fileID: 31900000, guid: 63d3cad30ec294f47a09e8663bc62589, type: 2}
+  mask: {fileID: 31900000, guid: f6f769aafaa0ab4488f4c3f1762af4fc, type: 2}
   overrideMask: {fileID: 0}
   isAdditive: 0
   blendTime:
-    blendInTime: 0.15
-    blendOutTime: 0.15
+    blendInTime: 0.04
+    blendOutTime: 0.11
     rateScale: 1
   curves: []

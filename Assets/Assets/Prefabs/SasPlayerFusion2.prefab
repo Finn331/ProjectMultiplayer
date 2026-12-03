@@ -41,6 +41,9 @@ GameObject:
   - component: {fileID: 1130260132029752949}
   - component: {fileID: 2193294694422244757}
   - component: {fileID: 1765004491426630543}
+  - component: {fileID: 8161509135750104375}
+  - component: {fileID: 3114875241396846086}
+  - component: {fileID: 6604213649664478468}
   m_Layer: 0
   m_Name: SasPlayerFusion2
   m_TagString: Untagged
@@ -85,12 +88,12 @@ CharacterController:
   m_Enabled: 1
   serializedVersion: 3
   m_Height: 1.7
-  m_Radius: 0.3
+  m_Radius: 0.42
   m_SlopeLimit: 45
   m_StepOffset: 0.3
-  m_SkinWidth: 0.08
+  m_SkinWidth: 0.05
   m_MinMoveDistance: 0.001
-  m_Center: {x: 0, y: 0.93, z: 0}
+  m_Center: {x: 0, y: 0.9, z: 0}
 --- !u!95 &339759691466107518
 Animator:
   serializedVersion: 7
@@ -250,6 +253,9 @@ MonoBehaviour:
   - {fileID: 50194631357019447}
   - {fileID: 7090398895176903377}
   - {fileID: 1765004491426630543}
+  - {fileID: 8161509135750104375}
+  - {fileID: 3114875241396846086}
+  - {fileID: 6604213649664478468}
   ForceRemoteRenderTimeframe: 0
 --- !u!114 &7452067535172668592
 MonoBehaviour:
@@ -310,13 +316,16 @@ MonoBehaviour:
   lookArea: {fileID: 0}
   lookSensitivity: 0.2
   maxLookAngle: 80
-  useNetworkTransform: 1
   sasMovement: {fileID: 0}
   sasController: {fileID: 0}
   sasMovementSettings: {fileID: 0}
   mobileJoystick: {fileID: 0}
   mobileLookArea: {fileID: 0}
   sasLookSensitivity: 0.2
+  lookSmoothingSpeed: 55
+  joystickDeadZone: 0.08
+  allowKeyboardMovement: 1
+  autoCreateCrouchButton: 1
 --- !u!114 &3594299695799334460
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -525,7 +534,6 @@ MonoBehaviour:
   animator: {fileID: 0}
   isGroundedParam: IsGrounded
   verticalVelocityParam: VerticalVelocity
-  speedParam: Speed
   audioSource: {fileID: 0}
   spatialMinDistance: 2.5
   spatialMaxDistance: 22
@@ -662,10 +670,12 @@ MonoBehaviour:
   rightHandBone: {fileID: 0}
   fallbackAxePrefab: {fileID: 0}
   fallbackAxeResourcesPath: Prefabs/axe
-  fallbackAxeLocalPosition: {x: 0.0165, y: 0.1624, z: 0.0275}
-  fallbackAxeLocalEuler: {x: 84.63104, y: 270.00067, z: 90.00067}
-  fallbackAxeLocalScale: {x: 1, y: 1, z: 1}
-  attackCooldownSeconds: 0.6
+  fallbackAxeLocalPosition: {x: 0.034, y: 0.103, z: -0.028}
+  fallbackAxeLocalEuler: {x: 63, y: 0, z: 88.854}
+  fallbackAxeLocalScale: {x: 0.8, y: 0.8, z: 0.8}
+  twoHandedAxeLocalPosition: {x: 0.034, y: 0.103, z: -0.028}
+  twoHandedAxeLocalEuler: {x: 63, y: 0, z: 88.854}
+  attackCooldownSeconds: 0.58
   hitDelaySeconds: 0.18
   hitDistance: 1.8
   hitRadius: 0.2
@@ -688,6 +698,11 @@ MonoBehaviour:
   heavySwingTriggerName: HeavyWeaponSwing
   swingOverlayAsset: {fileID: 0}
   swingOverlayResourcesPath: AxeSwing/A_Axe_Swing
+  holdOverlayAsset: {fileID: 0}
+  holdOverlayResourcesPath: AxeSwing/A_Axe_Hold
+  holdOverlay1HAsset: {fileID: 0}
+  holdOverlay1HResourcesPath: AxeSwing/A_Axe_Hold_1H
+  twoHandedHold: 0
   swingCrossFadeSeconds: 0.08
   forceLocomotionExitFromSwing: 1
   swingExitNormalizedTime: 0.85
@@ -708,6 +723,20 @@ MonoBehaviour:
   attackButtonAnchorOffset: {x: -260, y: 120}
   keyboardAttackKey: 102
   allowKeyboardAttack: 1
+  enableRustProceduralFeel: 1
+  enableWoodChipParticles: 1
+  swingWhooshClip: {fileID: 0}
+  woodHitClip: {fileID: 0}
+  fleshHitClip: {fileID: 0}
+  drawAxeClip: {fileID: 0}
+  swingWhooshVolume: 0.55
+  woodHitVolume: 0.85
+  drawVolume: 0.5
+  enableWallObstructionPullback: 1
+  wallCheckDistance: 0.72
+  wallCheckMinDistance: 0.28
+  wallCheckRadius: 0.11
+  wallPullbackMeters: 0.15
 --- !u!114 &50194631357019447
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -723,12 +752,20 @@ MonoBehaviour:
   hotbarUI: {fileID: 0}
   inventory: {fileID: 0}
   axeCombat: {fileID: 0}
+  firearmController: {fileID: 8161509135750104375}
+  fistsCombat: {fileID: 6604213649664478468}
   animator: {fileID: 0}
   handBone: {fileID: 0}
-  heldItemBindings: []
-  defaultLocalPosition: {x: 0.04, y: 0.02, z: 0.02}
-  defaultLocalEulerAngles: {x: 0, y: 90, z: 90}
-  defaultLocalScale: {x: 1, y: 1, z: 1}
+  heldItemBindings:
+  - itemType: 3
+    visualPrefab: {fileID: 3302541159158700445, guid: fb86fddcedd781c4fb91314ac9dec093,
+      type: 3}
+    localPosition: {x: 0.0123, y: 0.07944, z: 0.00084}
+    localEulerAngles: {x: 0, y: 45, z: 90}
+    localScale: {x: 0.8, y: 0.8, z: 0.8}
+  defaultLocalPosition: {x: 0.0123, y: 0.07944, z: 0.00084}
+  defaultLocalEulerAngles: {x: 0, y: 45, z: 90}
+  defaultLocalScale: {x: 0.8, y: 0.8, z: 0.8}
   equipAxeOnlyWhenSelectedInHotbar: 1
 --- !u!114 &7090398895176903377
 MonoBehaviour:
@@ -869,6 +906,87 @@ MonoBehaviour:
   hideForLocalPlayer: []
   scaleToHideForLocalPlayer: []
   keepHiddenRenderersCastingShadows: 1
+--- !u!114 &8161509135750104375
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 50194631357019444}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: d8f4364a9f0310d4bab99c7ca1063a7c, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::PlayerFirearmController
+  firearmBindings: []
+  unarmedController: {fileID: 22100000, guid: 7b30ccb51858b794d9b2dc1c824e9fc9, type: 2}
+  defaultCameraFov: 90
+  hitMask:
+    serializedVersion: 2
+    m_Bits: 4294967295
+  allowKeyboardControls: 1
+  gunshotVolume: 0.55
+--- !u!114 &3114875241396846086
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 50194631357019444}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: d24f965cca21ed94b8766150c13ec2c8, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::PlayerCameraFeel
+  playerCamera: {fileID: 5809029879952267371}
+  fpsMovement: {fileID: 6906998243276760922}
+  fpsController: {fileID: 7259229648680890554}
+  firearmController: {fileID: 8161509135750104375}
+  sprintFovBoost: 5.5
+  fovSmoothSpeed: 8
+  walkBobFrequency: 8.4
+  sprintBobFrequency: 12.2
+  walkBobVertical: 0.018
+  sprintBobVertical: 0.036
+  walkBobHorizontal: 0.009
+  sprintBobHorizontal: 0.017
+  maxStrafeRollDegrees: 1.15
+  strafeRollSmooth: 10
+  jumpTakeoffPitchKick: -1.4
+  maxLandingDipMeters: 0.13
+  maxLandingPitchKick: 4.2
+  springStiffness: 140
+  springDamping: 16
+  crouchEyeOffsetY: -0.42
+  crouchSmoothSpeed: 11
+--- !u!114 &6604213649664478468
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 50194631357019444}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: a0d8f9f9d4e019742abde21509a74114, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::PlayerFistsCombat
+  fistsPrefab: {fileID: 4925299784470098993, guid: 6b6f11151ae04834aa0666a328af0de5,
+    type: 3}
+  unarmedController: {fileID: 22100000, guid: 7b30ccb51858b794d9b2dc1c824e9fc9, type: 2}
+  punchAnimationOverride: {fileID: 0}
+  punchCooldownSeconds: 0.72
+  hitDelaySeconds: 0.18
+  punchRange: 1.95
+  punchRadius: 0.22
+  hitMask:
+    serializedVersion: 2
+    m_Bits: 4294967295
+  animalDamagePerPunch: 14
+  playerDamagePerPunch: 10
+  allowKeyboardControls: 1
+  whooshVolume: 0.55
+  impactVolume: 0.75
 --- !u!1 &112149343122080473
 GameObject:
   m_ObjectHideFlags: 0

@@ -29,7 +29,7 @@ public static class TempAxePickupTest
     {
         ResetLog();
         Log("== create room ==");
-        var all = Object.FindObjectsByType<MonoBehaviour>(FindObjectsInactive.Include, FindObjectsSortMode.None);
+        var all = Object.FindObjectsByType<MonoBehaviour>(FindObjectsInactive.Include);
         foreach (var mb in all)
         {
             if (mb == null || mb.GetType().Name != "PhotonFusionBootstrap") continue;
@@ -57,7 +57,7 @@ public static class TempAxePickupTest
 
     static GameObject FindLocalPlayer()
     {
-        var all = Object.FindObjectsByType<Transform>(FindObjectsSortMode.None);
+        var all = Object.FindObjectsByType<Transform>();
         foreach (var t in all)
         {
             if (t != t.root) continue;
@@ -71,7 +71,7 @@ public static class TempAxePickupTest
     public static void LoadGameplayScene()
     {
         Log("== load gameplay ==");
-        var all = Object.FindObjectsByType<MonoBehaviour>(FindObjectsInactive.Include, FindObjectsSortMode.None);
+        var all = Object.FindObjectsByType<MonoBehaviour>(FindObjectsInactive.Include);
         foreach (var mb in all)
         {
             if (mb == null || mb.GetType().Name != "PhotonFusionSceneLoader") continue;
@@ -130,7 +130,7 @@ public static class TempAxePickupTest
         var interaction = player.GetComponent("PlayerInteractionSystem") as Behaviour;
         Log("interaction=" + (interaction != null ? "present" : "NULL"));
         // pick button state
-        var buttons = Object.FindObjectsByType<Button>(FindObjectsSortMode.None);
+        var buttons = Object.FindObjectsByType<Button>();
         foreach (var b in buttons)
         {
             var n = b.gameObject.name.ToLowerInvariant();
@@ -154,7 +154,7 @@ public static class TempAxePickupTest
     public static void ClickPick()
     {
         Log("== click pick ==");
-        var buttons = Object.FindObjectsByType<Button>(FindObjectsSortMode.None);
+        var buttons = Object.FindObjectsByType<Button>();
         Button pick = null;
         foreach (var b in buttons)
         {

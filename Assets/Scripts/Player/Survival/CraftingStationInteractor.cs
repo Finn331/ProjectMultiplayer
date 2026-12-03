@@ -294,7 +294,7 @@ public class CraftingStationInteractor : MonoBehaviour
 
     private static Button FindButtonByName(string keyword)
     {
-        Button[] buttons = FindObjectsByType<Button>(FindObjectsInactive.Include, FindObjectsSortMode.None);
+        Button[] buttons = FindObjectsByType<Button>(FindObjectsInactive.Include);
         string loweredKeyword = keyword.ToLowerInvariant();
         for (int i = 0; i < buttons.Length; i++)
         {

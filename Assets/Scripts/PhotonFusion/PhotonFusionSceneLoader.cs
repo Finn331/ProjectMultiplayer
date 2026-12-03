@@ -106,7 +106,7 @@ public class PhotonFusionSceneLoader : MonoBehaviour
     {
         if (bootstrap == null)
         {
-            bootstrap = FindObjectOfType<PhotonFusionBootstrap>(true);
+            bootstrap = FindAnyObjectByType<PhotonFusionBootstrap>(FindObjectsInactive.Include);
         }
     }
 
@@ -172,7 +172,7 @@ public class PhotonFusionSceneLoader : MonoBehaviour
 
     private static int GetActiveRunnerInstanceId()
     {
-        PhotonFusionBootstrap activeBootstrap = FindObjectOfType<PhotonFusionBootstrap>(true);
+        PhotonFusionBootstrap activeBootstrap = FindAnyObjectByType<PhotonFusionBootstrap>(FindObjectsInactive.Include);
 #if UNITY_6000_5_OR_NEWER
         return activeBootstrap != null && activeBootstrap.Runner != null ? (int)UnityEngine.EntityId.ToULong(activeBootstrap.Runner.GetEntityId()) : 0;
 #else

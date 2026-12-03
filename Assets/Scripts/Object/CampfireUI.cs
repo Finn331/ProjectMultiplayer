@@ -61,7 +61,7 @@ public class CampfireUI : MonoBehaviour
     {
         if (panelObject != null) return;
 
-        Canvas existingCanvas = FindFirstObjectByType<Canvas>();
+        Canvas existingCanvas = FindAnyObjectByType<Canvas>();
         campfireCanvas = existingCanvas != null ? existingCanvas : CreateCanvas();
 
         panelObject = new GameObject("CampfirePanel", typeof(RectTransform), typeof(Image));

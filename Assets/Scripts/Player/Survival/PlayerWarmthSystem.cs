@@ -69,7 +69,7 @@ public class PlayerWarmthSystem : MonoBehaviour
     {
         currentWarmth = Mathf.Clamp(startWarmth, 0f, maxWarmth);
         if (survivalSystem == null) survivalSystem = GetComponent<PlayerSurvivalSystem>();
-        if (dayNightCycle == null) dayNightCycle = FindObjectOfType<DayNightCycle>();
+        if (dayNightCycle == null) dayNightCycle = FindAnyObjectByType<DayNightCycle>();
         movementController = GetComponent<FPSControllerMobile>();
     }
 
@@ -90,10 +90,28 @@ public class PlayerWarmthSystem : MonoBehaviour
 
     private void Update()
     {
-        if (survivalSystem == null || survivalSystem.CurrentHealth <= 0f) return;
+        if (survivalSystem == null || survivalSystem.CurrentHealth <= 0f || !HasLocalWarmthAuthority()) return;
 
         ScanCampfireIfNeeded();
         TickWarmth(Time.deltaTime);
+    }
+
+    private bool HasLocalWarmthAuthority()
+    {
+        if (TryGetComponent<Fusion.NetworkObject>(out var fusionObject))
+        {
+            if (fusionObject.IsValid)
+            {
+                return fusionObject.HasStateAuthority;
+            }
+
+            if (PhotonFusionBootstrap.FindRunningRunner() != null)
+            {
+                return false;
+            }
+        }
+
+        return true;
     }
 
     private void ScanCampfireIfNeeded()
@@ -139,6 +157,11 @@ public class PlayerWarmthSystem : MonoBehaviour
                 default:
                     delta = dayRegenPerSecond;
                     break;
+            }
+
+            if (delta < 0f && survivalSystem != null)
+            {
+                delta *= survivalSystem.WarmthDecayMultiplier;
             }
         }
 

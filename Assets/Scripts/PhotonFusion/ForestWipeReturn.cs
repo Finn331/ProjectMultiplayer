@@ -130,7 +130,7 @@ public class ForestWipeReturn : MonoBehaviour
 
     private static NetworkRunner ResolveRunner()
     {
-        PhotonFusionBootstrap bootstrap = FindObjectOfType<PhotonFusionBootstrap>(true);
+        PhotonFusionBootstrap bootstrap = FindAnyObjectByType<PhotonFusionBootstrap>(FindObjectsInactive.Include);
         if (bootstrap != null && bootstrap.Runner != null && bootstrap.Runner.IsRunning)
         {
             return bootstrap.Runner;
@@ -141,7 +141,7 @@ public class ForestWipeReturn : MonoBehaviour
         // selalu dievaluasi oleh otoritas scene, bukan bergantung pada
         // urutan FindObjectOfType yang tidak deterministik.
         NetworkRunner fallback = null;
-        foreach (NetworkRunner candidate in FindObjectsOfType<NetworkRunner>())
+        foreach (NetworkRunner candidate in FindObjectsByType<NetworkRunner>())
         {
             if (candidate == null || !candidate.IsRunning)
             {

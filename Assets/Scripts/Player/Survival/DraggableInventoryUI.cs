@@ -23,6 +23,13 @@ public class DraggableInventoryUI : MonoBehaviour
     private int draggedFromSlotIndex = -1;
     private bool isDraggingFromHotbar;
 
+    /// <summary>
+    /// Root grid inventory yang DIBUAT saat runtime. Disimpan supaya ikut hancur bersama komponen ini;
+    /// tanpa ini grid (yang di-parent ke Canvas scene, bukan ke GameObject ini) tertinggal sebagai UI
+    /// yatim saat owner-nya dihancurkan — mis. player sementara di scene menu.
+    /// </summary>
+    private GameObject runtimeInventoryGridRoot;
+
     private class InventorySlotData
     {
         public GameObject slotObject;
@@ -99,6 +106,31 @@ public class DraggableInventoryUI : MonoBehaviour
             hotbarUI.OnSlotDragStart -= OnHotbarDragStart;
             hotbarUI.OnSlotDragEnd -= OnHotbarDragEnd;
         }
+
+        this.DestroyRuntimeInventoryGrid();
+    }
+
+    /// <summary>
+    /// Hancurkan grid inventory hasil pembuatan runtime. Aman dipanggil berkali-kali; slot yang
+    /// di-author di scene tidak tersentuh karena tidak pernah dicatat di runtimeInventoryGridRoot.
+    /// </summary>
+    private void DestroyRuntimeInventoryGrid()
+    {
+        if (runtimeInventoryGridRoot == null)
+        {
+            return;
+        }
+
+        if (Application.isPlaying)
+        {
+            Destroy(runtimeInventoryGridRoot);
+        }
+        else
+        {
+            DestroyImmediate(runtimeInventoryGridRoot);
+        }
+
+        runtimeInventoryGridRoot = null;
     }
 
     private void Update()
@@ -422,7 +454,7 @@ public class DraggableInventoryUI : MonoBehaviour
             return;
         }
 
-        Canvas canvas = FindObjectOfType<Canvas>();
+        Canvas canvas = FindAnyObjectByType<Canvas>();
         if (canvas == null)
         {
             return;
@@ -624,7 +656,7 @@ public class DraggableInventoryUI : MonoBehaviour
 
     private Transform FindItemsTransform()
     {
-        Canvas[] canvases = FindObjectsOfType<Canvas>(true);
+        Canvas[] canvases = FindObjectsByType<Canvas>(FindObjectsInactive.Include);
         foreach (Canvas canvas in canvases)
         {
             Transform inventoryUI = FindDeepChild(canvas.transform, "Inventory UI");
@@ -638,7 +670,7 @@ public class DraggableInventoryUI : MonoBehaviour
             }
         }
 
-        Transform[] allTransforms = FindObjectsOfType<Transform>(true);
+        Transform[] allTransforms = FindObjectsByType<Transform>(FindObjectsInactive.Include);
         foreach (Transform current in allTransforms)
         {
             if (current.name == "Items")
@@ -661,11 +693,14 @@ public class DraggableInventoryUI : MonoBehaviour
     /// </summary>
     private Transform CreateRuntimeGrid()
     {
-        Canvas canvas = FindObjectOfType<Canvas>();
+        Canvas canvas = FindAnyObjectByType<Canvas>();
         if (canvas == null)
         {
             return null;
         }
+
+        // Buang grid runtime lama dulu (self-heal bisa memanggil ini berkali-kali) supaya tidak menumpuk.
+        this.DestroyRuntimeInventoryGrid();
 
         // PENTING: JANGAN reuse panel "Inventory UI" milik PlayerInventoryUI —
         // OnDisable-nya menjalankan CleanupRuntimeGeneratedUI yang menghancurkan
@@ -674,6 +709,7 @@ public class DraggableInventoryUI : MonoBehaviour
         GameObject panelObj = new GameObject("Inventory Drag Grid", typeof(RectTransform), typeof(Image));
         var panel = panelObj.transform;
         panel.SetParent(canvas.transform, false);
+        runtimeInventoryGridRoot = panelObj;
         var panelRect = (RectTransform)panel;
         panelRect.anchorMin = new Vector2(0f, 1f);
         panelRect.anchorMax = new Vector2(0f, 1f);

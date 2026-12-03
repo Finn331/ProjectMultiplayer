@@ -19,6 +19,8 @@ public class HotbarHeldItemPresenter : NetworkBehaviour
     [SerializeField] private MobileHotbarUI hotbarUI;
     [SerializeField] private PlayerInventory inventory;
     [SerializeField] private PlayerAxeCombat axeCombat;
+    [SerializeField] private PlayerFirearmController firearmController;
+    [SerializeField] private PlayerFistsCombat fistsCombat;
     [SerializeField] private Animator animator;
     [SerializeField] private Transform handBone;
 
@@ -34,6 +36,8 @@ public class HotbarHeldItemPresenter : NetworkBehaviour
 
     public override void Spawned()
     {
+        ResolveReferences();
+        SubscribeHotbar();
         ApplyImmediateSelection();
     }
 
@@ -69,6 +73,8 @@ public class HotbarHeldItemPresenter : NetworkBehaviour
         if (hotbarUI == null) hotbarUI = GetComponent<MobileHotbarUI>();
         if (inventory == null) inventory = GetComponent<PlayerInventory>();
         if (axeCombat == null) axeCombat = GetComponent<PlayerAxeCombat>();
+        if (firearmController == null) firearmController = GetComponent<PlayerFirearmController>();
+        if (fistsCombat == null) fistsCombat = GetComponent<PlayerFistsCombat>();
         if (animator == null) animator = GetComponent<Animator>();
         if (handBone == null) handBone = ResolveRightHandBone();
     }
@@ -107,18 +113,42 @@ public class HotbarHeldItemPresenter : NetworkBehaviour
     private void ApplyHeldItemSelection(ItemType? selectedItem)
     {
         int appliedValue = selectedItem.HasValue ? (int)selectedItem.Value : -1;
+        bool wantsFists = !selectedItem.HasValue;
         bool wantsAxeEquipped = ShouldEquipAxeForSelection(selectedItem);
-        if (currentAppliedValue == appliedValue && !wantsAxeEquipped && currentHeldVisualInstance != null)
+        bool wantsFirearmEquipped = PlayerFirearmController.IsFirearmItem(selectedItem);
+        if (currentAppliedValue == appliedValue && !wantsFists && !wantsAxeEquipped && !wantsFirearmEquipped && currentHeldVisualInstance != null)
         {
+            UpdateFistsVisibility(false, unlinkWhenUnequipping: true);
+            UpdateFirearmVisibility(null);
             UpdateAxeVisibility(selectedItem);
             return;
         }
 
         currentAppliedValue = appliedValue;
         DestroyHeldVisual();
+
+        if (wantsFists)
+        {
+            UpdateFirearmVisibility(null);
+            UpdateAxeVisibility(null);
+            UpdateFistsVisibility(true, unlinkWhenUnequipping: true);
+            return;
+        }
+
+        if (wantsFirearmEquipped)
+        {
+            UpdateFistsVisibility(false, unlinkWhenUnequipping: false);
+            UpdateAxeVisibility(null);
+            UpdateFirearmVisibility(selectedItem);
+            return;
+        }
+
+        // Unequip Fists & Firearm FIRST before enabling Axe hold pose so UnlinkAnimatorProfile/StopPose
+        // never clears the Axe overlay pose when switching directly from fists/firearm -> axe.
+        UpdateFistsVisibility(false, unlinkWhenUnequipping: true);
+        UpdateFirearmVisibility(null);
         UpdateAxeVisibility(selectedItem);
 
-        if (!selectedItem.HasValue) return;
         if (wantsAxeEquipped) return;
 
         Transform targetHand = handBone != null ? handBone : ResolveRightHandBone();
@@ -144,6 +174,18 @@ public class HotbarHeldItemPresenter : NetworkBehaviour
     {
         if (axeCombat == null) return;
         axeCombat.SetAxeEquipped(ShouldEquipAxeForSelection(selectedItem));
+    }
+
+    private void UpdateFirearmVisibility(ItemType? selectedItem)
+    {
+        if (firearmController == null) return;
+        firearmController.SetEquippedFirearm(selectedItem);
+    }
+
+    private void UpdateFistsVisibility(bool equipped, bool unlinkWhenUnequipping)
+    {
+        if (fistsCombat == null) return;
+        fistsCombat.SetFistsEquipped(equipped, unlinkWhenUnequipping);
     }
 
     private bool TryResolveHeldVisualPrefab(ItemType itemType, out PickableItem prefab)

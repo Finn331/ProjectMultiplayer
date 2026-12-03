@@ -44,7 +44,7 @@ public static class FusionTerrainTreeDepletionStateSelfTest
                 .GetField("registry", System.Reflection.BindingFlags.NonPublic | System.Reflection.BindingFlags.Instance);
             registryField.SetValue(depletionState, null);
 
-            bool registryExistsInOpenScene = Object.FindObjectOfType<TerrainTreeChoppingRegistry>() != null;
+            bool registryExistsInOpenScene = Object.FindAnyObjectByType<TerrainTreeChoppingRegistry>() != null;
             bool firstAttempt = depletionState.TryResolveRegistryForTests();
             if (registryExistsInOpenScene)
             {

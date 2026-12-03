@@ -654,7 +654,7 @@ public class PlayerInventoryUI : MonoBehaviour
         text.color = color;
         text.alignment = alignment;
         text.enableAutoSizing = autoSizing;
-        text.enableWordWrapping = false;
+        text.textWrappingMode = TextWrappingModes.NoWrap;
         return text;
     }
 
@@ -682,7 +682,7 @@ public class PlayerInventoryUI : MonoBehaviour
 
     private Canvas FindTargetCanvas()
     {
-        Canvas[] canvases = FindObjectsOfType<Canvas>(true);
+        Canvas[] canvases = FindObjectsByType<Canvas>(FindObjectsInactive.Include);
         if (canvases == null || canvases.Length == 0)
         {
             return null;
@@ -998,7 +998,7 @@ public class PlayerInventoryUI : MonoBehaviour
         label.color = color;
         label.alignment = alignment;
         label.enableAutoSizing = autoSizing;
-        label.enableWordWrapping = false;
+        label.textWrappingMode = TextWrappingModes.NoWrap;
         return label;
     }
 

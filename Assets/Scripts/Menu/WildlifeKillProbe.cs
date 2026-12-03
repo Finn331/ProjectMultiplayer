@@ -32,7 +32,7 @@ public class WildlifeKillProbe : MonoBehaviour
             }
         }
 
-        if (string.IsNullOrEmpty(value) || value == "0" || FindObjectOfType<WildlifeKillProbe>() != null)
+        if (string.IsNullOrEmpty(value) || value == "0" || FindAnyObjectByType<WildlifeKillProbe>() != null)
         {
             return;
         }
@@ -66,7 +66,7 @@ public class WildlifeKillProbe : MonoBehaviour
         timer += Time.unscaledDeltaTime;
 
         // Probe hanya relevan di scene forest; tunggu replikasi hewan dulu.
-        AnimalAI[] animals = FindObjectsOfType<AnimalAI>();
+        AnimalAI[] animals = FindObjectsByType<AnimalAI>();
         if (animals.Length == 0)
         {
             if (timer > TimeoutSeconds)

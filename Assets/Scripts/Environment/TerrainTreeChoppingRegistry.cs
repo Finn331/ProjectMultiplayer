@@ -45,6 +45,7 @@ public class TerrainTreeChoppingRegistry : MonoBehaviour
 
     private FusionTerrainTreeDepletionState spawnedDepletionState;
     private float nextSpawnRetryTime;
+    private bool depletionSpawnInProgress;
     private const float SpawnRetryInterval = 0.5f;
 
     private readonly List<TerrainSnapshot> snapshots = new List<TerrainSnapshot>();
@@ -440,15 +441,15 @@ public class TerrainTreeChoppingRegistry : MonoBehaviour
         TrySpawnDepletionState();
     }
 
-    private void TrySpawnDepletionState()
+    private async void TrySpawnDepletionState()
     {
-        if (FusionTerrainTreeDepletionState.Instance != null || spawnedDepletionState != null)
+        if (depletionSpawnInProgress || FusionTerrainTreeDepletionState.Instance != null || spawnedDepletionState != null)
         {
             return;
         }
 
-        Fusion.NetworkRunner runner = FindObjectOfType<Fusion.NetworkRunner>();
-        if (runner == null || !runner.IsRunning || !runner.IsSharedModeMasterClient)
+        Fusion.NetworkRunner runner = PhotonFusionBootstrap.FindRunningRunner();
+        if (!PhotonFusionBootstrap.IsRunnerReadyToSpawn(runner) || !runner.IsSharedModeMasterClient)
         {
             return;
         }
@@ -464,9 +465,15 @@ public class TerrainTreeChoppingRegistry : MonoBehaviour
             return;
         }
 
+        depletionSpawnInProgress = true;
         try
         {
-            Fusion.NetworkObject spawnedObject = runner.Spawn(depletionStatePrefab);
+            Fusion.NetworkObject spawnedObject = await runner.SpawnAsync(depletionStatePrefab);
+            if (!this || !isActiveAndEnabled)
+            {
+                return;
+            }
+
             if (spawnedObject != null)
             {
                 spawnedDepletionState = spawnedObject.GetComponent<FusionTerrainTreeDepletionState>();
@@ -474,11 +481,12 @@ public class TerrainTreeChoppingRegistry : MonoBehaviour
         }
         catch (System.Exception exception)
         {
-            // NRE di sini biasanya race startup: Spawn dipanggil ketika scene jaringan
-            // Fusion belum selesai dimuat. Retry otomatis (SpawnRetryInterval) — log
-            // exception PENUH supaya penyebab asli tidak hilang.
             Debug.LogWarning("[TerrainTreeChoppingRegistry] Depletion state spawn deferred (akan retry tiap "
                 + SpawnRetryInterval + "s): " + exception);
+        }
+        finally
+        {
+            depletionSpawnInProgress = false;
         }
     }
 

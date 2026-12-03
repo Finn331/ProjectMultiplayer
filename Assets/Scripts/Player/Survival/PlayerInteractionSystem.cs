@@ -575,7 +575,7 @@ public class PlayerInteractionSystem : MonoBehaviour
 
     private GameObject FindPickButtonObject()
     {
-        Button[] buttons = FindObjectsOfType<Button>(true);
+        Button[] buttons = FindObjectsByType<Button>(FindObjectsInactive.Include);
         string keyword = string.IsNullOrWhiteSpace(pickButtonNameContains)
             ? "pick"
             : pickButtonNameContains.Trim().ToLowerInvariant();
@@ -700,7 +700,7 @@ public class PlayerInteractionSystem : MonoBehaviour
         if (hpBarObject == null)
         {
             hpBarObject = new GameObject("BuildingHpBar", typeof(RectTransform), typeof(UnityEngine.UI.Image));
-            hpBarObject.transform.SetParent(FindFirstObjectByType<Canvas>()?.transform, false);
+            hpBarObject.transform.SetParent(FindAnyObjectByType<Canvas>()?.transform, false);
             hpBarObject.GetComponent<UnityEngine.UI.Image>().color = new Color(0.1f, 0.1f, 0.1f, 0.8f);
             hpBarObject.GetComponent<RectTransform>().sizeDelta = new Vector2(200f, 8f);
 

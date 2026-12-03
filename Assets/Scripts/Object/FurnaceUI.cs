@@ -61,7 +61,7 @@ public class FurnaceUI : MonoBehaviour
     {
         if (panelObject != null) return;
 
-        Canvas existingCanvas = FindFirstObjectByType<Canvas>();
+        Canvas existingCanvas = FindAnyObjectByType<Canvas>();
         furnaceCanvas = existingCanvas != null ? existingCanvas : CreateCanvas();
 
         panelObject = new GameObject("FurnacePanel", typeof(RectTransform), typeof(Image));

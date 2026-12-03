@@ -191,7 +191,7 @@ public class EscapeQuitMenuUI : MonoBehaviour
 
     private System.Collections.IEnumerator LeaveToMainMenuRoutine()
     {
-        PhotonFusionBootstrap bootstrap = FindObjectOfType<PhotonFusionBootstrap>(true);
+        PhotonFusionBootstrap bootstrap = FindAnyObjectByType<PhotonFusionBootstrap>(FindObjectsInactive.Include);
         if (bootstrap != null && bootstrap.Runner != null && bootstrap.Runner.IsRunning)
         {
             bootstrap.LeaveRoom();

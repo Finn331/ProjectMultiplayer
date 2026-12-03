@@ -140,7 +140,7 @@ public class PlaceableItemSystem : MonoBehaviour
 
         snappedToPiece = null;
 
-        BuildingPiece[] pieces = FindObjectsOfType<BuildingPiece>(true);
+        BuildingPiece[] pieces = FindObjectsByType<BuildingPiece>(FindObjectsInactive.Include);
         if (pieces != null)
         {
             for (int i = 0; i < pieces.Length; i++)
@@ -707,7 +707,7 @@ public class PlaceableItemSystem : MonoBehaviour
 
     private static Button FindButtonByName(string keyword)
     {
-        Button[] buttons = FindObjectsByType<Button>(FindObjectsInactive.Include, FindObjectsSortMode.None);
+        Button[] buttons = FindObjectsByType<Button>(FindObjectsInactive.Include);
         string loweredKeyword = keyword.ToLowerInvariant();
         for (int i = 0; i < buttons.Length; i++)
         {

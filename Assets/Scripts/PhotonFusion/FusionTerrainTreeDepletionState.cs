@@ -136,7 +136,7 @@ public class FusionTerrainTreeDepletionState : NetworkBehaviour
             return true;
         }
 
-        registry = FindObjectOfType<TerrainTreeChoppingRegistry>();
+        registry = FindAnyObjectByType<TerrainTreeChoppingRegistry>();
         return registry != null;
     }
 

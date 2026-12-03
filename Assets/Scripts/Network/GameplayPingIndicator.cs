@@ -24,10 +24,9 @@ public class GameplayPingIndicator : MonoBehaviour
 
     private void Update()
     {
-        // Find runner if not found yet
-        if (runner == null)
+        if (runner == null || !runner.IsRunning)
         {
-            runner = FindObjectOfType<NetworkRunner>();
+            runner = PhotonFusionBootstrap.FindRunningRunner();
         }
 
         if (runner == null || !runner.IsRunning || pingText == null)

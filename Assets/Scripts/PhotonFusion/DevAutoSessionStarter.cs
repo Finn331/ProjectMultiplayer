@@ -26,8 +26,8 @@ public class DevAutoSessionStarter : MonoBehaviour
             return;
         }
 
-        NetworkRunner existing = FindObjectOfType<NetworkRunner>();
-        if (existing != null && existing.IsRunning)
+        NetworkRunner existing = PhotonFusionBootstrap.FindRunningRunner();
+        if (existing != null)
         {
             Destroy(gameObject);
             return;
@@ -93,7 +93,7 @@ public class DevAutoSessionStarter : MonoBehaviour
 
             Debug.Log("[DevAutoSession] Session ready, room code: " + sessionName);
 
-            FusionPlayerSpawner spawner = FindObjectOfType<FusionPlayerSpawner>();
+            FusionPlayerSpawner spawner = FindAnyObjectByType<FusionPlayerSpawner>();
             if (spawner != null)
             {
                 spawner.TrySpawnLocalPlayer(runner);

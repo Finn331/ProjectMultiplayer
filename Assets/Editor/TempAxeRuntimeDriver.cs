@@ -198,7 +198,7 @@ public static class TempAxeRuntimeDriver
 
     static GameObject FindLocalPlayer()
     {
-        foreach (var t in Object.FindObjectsByType<Transform>(FindObjectsInactive.Include, FindObjectsSortMode.None))
+        foreach (var t in Object.FindObjectsByType<Transform>(FindObjectsInactive.Include))
         {
             if (t.parent != null) continue;
             if (t.GetComponent("FusionPlayerInventory") == null) continue;
@@ -209,7 +209,7 @@ public static class TempAxeRuntimeDriver
 
     static UnityEngine.UI.Button FindPickButton()
     {
-        foreach (var b in Object.FindObjectsByType<UnityEngine.UI.Button>(FindObjectsInactive.Include, FindObjectsSortMode.None))
+        foreach (var b in Object.FindObjectsByType<UnityEngine.UI.Button>(FindObjectsInactive.Include))
         {
             if (b.gameObject.name.ToLowerInvariant().Contains("pick")) return b;
         }

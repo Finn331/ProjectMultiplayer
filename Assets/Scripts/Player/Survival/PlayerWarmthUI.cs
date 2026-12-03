@@ -21,26 +21,21 @@ public class PlayerWarmthUI : MonoBehaviour
 
     [Header("Layout")]
     [SerializeField] private bool autoCreate = true;
+    [SerializeField] private Vector2 anchor = new Vector2(0.5f, 1f);
+    [SerializeField] private float xOffset = 0f;
 
     private Slider warmthSlider;
     private Image fillImage;
 
     private void Awake()
     {
-        if (warmthSystem == null)
-        {
-            warmthSystem = GetComponentInParent<PlayerWarmthSystem>();
-            if (warmthSystem == null)
-            {
-                var player = GameObject.Find("FusionPlayer(Clone)");
-                if (player != null) warmthSystem = player.GetComponent<PlayerWarmthSystem>();
-            }
-        }
+        ResolveWarmthSystemBinding();
     }
 
     private void OnEnable()
     {
         PlayerWarmthSystem.WarmthChanged += HandleWarmthChanged;
+        ResolveWarmthSystemBinding();
         EnsureBar();
         Refresh();
     }
@@ -52,6 +47,16 @@ public class PlayerWarmthUI : MonoBehaviour
 
     private void Update()
     {
+        if (warmthSystem == null || !warmthSystem.gameObject.activeInHierarchy || !IsOwnedWarmthSystem(warmthSystem))
+        {
+            ResolveWarmthSystemBinding();
+        }
+
+        if (warmthSlider == null)
+        {
+            EnsureBar();
+        }
+
         // Fallback refresh kalau event tidak sampai (misal UI dibuat belakangan)
         if (warmthSlider != null && !IsInvoking(nameof(Refresh)))
         {
@@ -61,7 +66,68 @@ public class PlayerWarmthUI : MonoBehaviour
 
     private void HandleWarmthChanged(PlayerWarmthSystem source)
     {
+        if (source != warmthSystem)
+        {
+            return;
+        }
+
         Refresh();
+    }
+
+    private void ResolveWarmthSystemBinding()
+    {
+        PlayerWarmthSystem parentSystem = GetComponentInParent<PlayerWarmthSystem>();
+        if (parentSystem != null && IsOwnedWarmthSystem(parentSystem))
+        {
+            warmthSystem = parentSystem;
+            return;
+        }
+
+        PlayerWarmthSystem[] allSystems = FindObjectsByType<PlayerWarmthSystem>(FindObjectsInactive.Include);
+        for (int i = 0; i < allSystems.Length; i++)
+        {
+            PlayerWarmthSystem candidate = allSystems[i];
+            if (candidate == null) continue;
+
+            var fusionObject = candidate.GetComponent<Fusion.NetworkObject>();
+            if (fusionObject != null && fusionObject.IsValid && fusionObject.HasStateAuthority)
+            {
+                warmthSystem = candidate;
+                return;
+            }
+        }
+
+        if (PhotonFusionBootstrap.FindRunningRunner() != null)
+        {
+            warmthSystem = null;
+            return;
+        }
+
+        warmthSystem = allSystems.Length > 0 ? allSystems[0] : null;
+    }
+
+    private static bool IsOwnedWarmthSystem(PlayerWarmthSystem system)
+    {
+        if (system == null)
+        {
+            return false;
+        }
+
+        var fusionObject = system.GetComponent<Fusion.NetworkObject>();
+        if (fusionObject != null)
+        {
+            if (fusionObject.IsValid)
+            {
+                return fusionObject.HasStateAuthority;
+            }
+
+            if (PhotonFusionBootstrap.FindRunningRunner() != null)
+            {
+                return false;
+            }
+        }
+
+        return PhotonFusionBootstrap.FindRunningRunner() == null;
     }
 
     private void EnsureBar()
@@ -86,11 +152,10 @@ public class PlayerWarmthUI : MonoBehaviour
         RectTransform rootRect = root.GetComponent<RectTransform>();
         rootRect.SetParent(sliderContainer, false);
 
-        Vector2 topCenter = new Vector2(0.5f, 1f);
-        rootRect.anchorMin = topCenter;
-        rootRect.anchorMax = topCenter;
-        rootRect.pivot = topCenter;
-        rootRect.anchoredPosition = new Vector2(0f, yOffset);
+        rootRect.anchorMin = anchor;
+        rootRect.anchorMax = anchor;
+        rootRect.pivot = anchor;
+        rootRect.anchoredPosition = new Vector2(xOffset, yOffset);
         rootRect.sizeDelta = new Vector2(sliderWidth, sliderHeight);
 
         var bg = root.GetComponent<Image>();

@@ -92,7 +92,7 @@ public static class TempAxePickupE2E
             if (stageTimer < 0.5f) return; // let Update detect
             // find pick button
             Button pick = null;
-            foreach (var b in Object.FindObjectsByType<Button>(FindObjectsSortMode.None))
+            foreach (var b in Object.FindObjectsByType<Button>())
             {
                 if (b.gameObject.name.ToLowerInvariant().Contains("pick")) { pick = b; break; }
             }
@@ -129,7 +129,7 @@ public static class TempAxePickupE2E
 
     static GameObject FindLocalPlayer()
     {
-        foreach (var t in Object.FindObjectsByType<Transform>(FindObjectsSortMode.None))
+        foreach (var t in Object.FindObjectsByType<Transform>())
         {
             if (t != t.root) continue;
             if (t.GetComponent("FusionPlayerInventory") == null) continue;

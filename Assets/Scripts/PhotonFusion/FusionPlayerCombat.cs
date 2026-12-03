@@ -104,6 +104,12 @@ public class FusionPlayerCombat : NetworkBehaviour
 
     private void PlaySwingAnimation()
     {
+        if (axeCombat != null)
+        {
+            axeCombat.PlayRemoteSwingAnimation();
+            return;
+        }
+
         if (animator == null)
         {
             return;
@@ -149,7 +155,7 @@ public class FusionPlayerCombat : NetworkBehaviour
     [Rpc(RpcSources.InputAuthority, RpcTargets.All)]
     private void RPC_TerrainTreeHit(int treeId, Vector3 treePosition, Vector3 chopperPosition, float damage, RpcInfo info = default)
     {
-        TerrainTreeChoppingRegistry registry = FindObjectOfType<TerrainTreeChoppingRegistry>();
+        TerrainTreeChoppingRegistry registry = FindAnyObjectByType<TerrainTreeChoppingRegistry>();
         if (registry == null)
         {
             return;
@@ -178,7 +184,7 @@ public class FusionPlayerCombat : NetworkBehaviour
 
             FusionTerrainTreeDepletionState depletionState = FusionTerrainTreeDepletionState.Instance != null
                 ? FusionTerrainTreeDepletionState.Instance
-                : FindObjectOfType<FusionTerrainTreeDepletionState>();
+                : FindAnyObjectByType<FusionTerrainTreeDepletionState>();
             if (depletionState != null)
             {
                 depletionState.AddDepletedTree(treeId);
@@ -200,7 +206,7 @@ public class FusionPlayerCombat : NetworkBehaviour
     private static bool TryFindTreeByPosition(Vector3 treePosition, out TreeChoppable tree)
     {
         tree = null;
-        TreeChoppable[] trees = FindObjectsOfType<TreeChoppable>(true);
+        TreeChoppable[] trees = FindObjectsByType<TreeChoppable>(FindObjectsInactive.Include);
         if (trees == null || trees.Length == 0)
         {
             return false;
@@ -231,7 +237,7 @@ public class FusionPlayerCombat : NetworkBehaviour
     private bool TryFindFusionSurvivalByPosition(Vector3 targetPosition, out FusionPlayerSurvival targetSurvival)
     {
         targetSurvival = null;
-        FusionPlayerSurvival[] survivals = FindObjectsOfType<FusionPlayerSurvival>(true);
+        FusionPlayerSurvival[] survivals = FindObjectsByType<FusionPlayerSurvival>(FindObjectsInactive.Include);
         if (survivals == null || survivals.Length == 0)
         {
             return false;

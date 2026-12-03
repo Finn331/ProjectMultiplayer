@@ -60,7 +60,7 @@ public class GridInventoryUI : MonoBehaviour
 
         if (targetCanvas == null)
         {
-            targetCanvas = FindObjectOfType<Canvas>();
+            targetCanvas = FindAnyObjectByType<Canvas>();
         }
 
         if (targetCanvas == null || iconDatabase == null || inventory == null) return;

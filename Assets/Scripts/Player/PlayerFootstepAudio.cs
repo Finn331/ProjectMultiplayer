@@ -102,7 +102,6 @@ public class PlayerFootstepAudio : MonoBehaviour
     [SerializeField] private Animator animator;
     [SerializeField] private string isGroundedParam = "IsGrounded";
     [SerializeField] private string verticalVelocityParam = "VerticalVelocity";
-    [SerializeField] private string speedParam = "Speed";
 
     [Header("AudioSource")]
     [SerializeField] private AudioSource audioSource;

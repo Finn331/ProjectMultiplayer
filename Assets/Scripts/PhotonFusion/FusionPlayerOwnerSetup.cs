@@ -148,6 +148,7 @@ public class FusionPlayerOwnerSetup : NetworkBehaviour
         AddComponentsInChildren<PlayerProceduralAnimation>(behaviours);
         AddComponentsInChildren<CraftingStationInteractor>(behaviours);
         AddComponentsInChildren<PlaceableItemSystem>(behaviours);
+        AddComponentsInChildren<PlayerWarmthSystem>(behaviours);
 
         return behaviours.Count > 0 ? behaviours.ToArray() : EmptyBehaviours;
     }
@@ -294,7 +295,7 @@ public class FusionPlayerOwnerSetup : NetworkBehaviour
             return;
         }
 
-        AudioListener[] listeners = FindObjectsOfType<AudioListener>(true);
+        AudioListener[] listeners = FindObjectsByType<AudioListener>(FindObjectsInactive.Include);
         int disabledCount = 0;
         for (int i = 0; i < listeners.Length; i++)
         {
@@ -340,7 +341,7 @@ public class FusionPlayerOwnerSetup : NetworkBehaviour
             return;
         }
 
-        Camera[] cameras = FindObjectsOfType<Camera>(true);
+        Camera[] cameras = FindObjectsByType<Camera>(FindObjectsInactive.Include);
         for (int i = 0; i < cameras.Length; i++)
         {
             Camera camera = cameras[i];

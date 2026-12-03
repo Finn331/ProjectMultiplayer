@@ -210,10 +210,10 @@ public class NetworkInventoryBridge : NetworkBehaviour
         this.PullInventoryToLocalClient();
     }
 
-    [ServerRpc(RequireOwnership = false)]
-    private void RequestPickupServerRpc(ulong targetNetworkObjectId, ServerRpcParams serverRpcParams = default)
+    [Rpc(SendTo.Server, InvokePermission = RpcInvokePermission.Everyone)]
+    private void RequestPickupServerRpc(ulong targetNetworkObjectId, RpcParams rpcParams = default)
     {
-        if (inventory == null || NetworkManager == null || serverRpcParams.Receive.SenderClientId != OwnerClientId)
+        if (inventory == null || NetworkManager == null || rpcParams.Receive.SenderClientId != OwnerClientId)
         {
             return;
         }
@@ -254,10 +254,10 @@ public class NetworkInventoryBridge : NetworkBehaviour
         this.PushInventoryToNetworkVariables();
     }
 
-    [ServerRpc(RequireOwnership = false)]
-    private void RequestPickupBySnapshotServerRpc(int itemTypeValue, Vector3 approximatePosition, ServerRpcParams serverRpcParams = default)
+    [Rpc(SendTo.Server, InvokePermission = RpcInvokePermission.Everyone)]
+    private void RequestPickupBySnapshotServerRpc(int itemTypeValue, Vector3 approximatePosition, RpcParams rpcParams = default)
     {
-        if (inventory == null || NetworkManager == null || serverRpcParams.Receive.SenderClientId != OwnerClientId)
+        if (inventory == null || NetworkManager == null || rpcParams.Receive.SenderClientId != OwnerClientId)
         {
             return;
         }
@@ -283,10 +283,10 @@ public class NetworkInventoryBridge : NetworkBehaviour
         this.PushInventoryToNetworkVariables();
     }
 
-    [ServerRpc(RequireOwnership = false)]
-    private void RequestDropServerRpc(int slotIndex, int expectedItemTypeValue, int amount, ServerRpcParams serverRpcParams = default)
+    [Rpc(SendTo.Server, InvokePermission = RpcInvokePermission.Everyone)]
+    private void RequestDropServerRpc(int slotIndex, int expectedItemTypeValue, int amount, RpcParams rpcParams = default)
     {
-        if (inventory == null || NetworkManager == null || serverRpcParams.Receive.SenderClientId != OwnerClientId)
+        if (inventory == null || NetworkManager == null || rpcParams.Receive.SenderClientId != OwnerClientId)
         {
             return;
         }
@@ -318,10 +318,10 @@ public class NetworkInventoryBridge : NetworkBehaviour
         this.PushInventoryToNetworkVariables();
     }
 
-    [ServerRpc(RequireOwnership = false)]
-    private void RequestMoveSlotServerRpc(int sourceSlotIndex, int targetSlotIndex, ServerRpcParams serverRpcParams = default)
+    [Rpc(SendTo.Server, InvokePermission = RpcInvokePermission.Everyone)]
+    private void RequestMoveSlotServerRpc(int sourceSlotIndex, int targetSlotIndex, RpcParams rpcParams = default)
     {
-        if (inventory == null || serverRpcParams.Receive.SenderClientId != OwnerClientId)
+        if (inventory == null || rpcParams.Receive.SenderClientId != OwnerClientId)
         {
             return;
         }
@@ -336,10 +336,10 @@ public class NetworkInventoryBridge : NetworkBehaviour
         this.PushInventoryToNetworkVariables();
     }
 
-    [ServerRpc(RequireOwnership = false)]
-    private void RequestConsumeFromSlotServerRpc(int slotIndex, int expectedItemTypeValue, ServerRpcParams serverRpcParams = default)
+    [Rpc(SendTo.Server, InvokePermission = RpcInvokePermission.Everyone)]
+    private void RequestConsumeFromSlotServerRpc(int slotIndex, int expectedItemTypeValue, RpcParams rpcParams = default)
     {
-        if (inventory == null || serverRpcParams.Receive.SenderClientId != OwnerClientId)
+        if (inventory == null || rpcParams.Receive.SenderClientId != OwnerClientId)
         {
             return;
         }
@@ -455,7 +455,7 @@ public class NetworkInventoryBridge : NetworkBehaviour
         float ownerDistanceLimitSqr = PickupOwnerDistanceMax * PickupOwnerDistanceMax;
         float bestSqr = resolveRadiusSqr;
 
-        PickableItem[] items = FindObjectsOfType<PickableItem>(true);
+        PickableItem[] items = FindObjectsByType<PickableItem>(FindObjectsInactive.Include);
         for (int i = 0; i < items.Length; i++)
         {
             PickableItem current = items[i];
@@ -494,7 +494,7 @@ public class NetworkInventoryBridge : NetworkBehaviour
         NetworkObject networkObject = item.GetComponent<NetworkObject>();
         if (networkObject != null && !networkObject.IsSpawned)
         {
-            bool canSpawn = networkObject.IsSceneObject != false || this.IsNetworkPrefabRegistered(networkObject.PrefabIdHash);
+            bool canSpawn = networkObject.InScenePlaced || this.IsNetworkPrefabRegistered(networkObject.PrefabIdHash);
             if (canSpawn)
             {
                 try
@@ -545,7 +545,7 @@ public class NetworkInventoryBridge : NetworkBehaviour
         }
 
         ItemType itemType = (ItemType)itemTypeValue;
-        PickableItem[] items = FindObjectsOfType<PickableItem>(true);
+        PickableItem[] items = FindObjectsByType<PickableItem>(FindObjectsInactive.Include);
         float bestDistanceSqr = PickupResolveRadius * PickupResolveRadius;
         PickableItem bestItem = null;
         for (int i = 0; i < items.Length; i++)

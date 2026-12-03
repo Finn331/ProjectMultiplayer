@@ -373,7 +373,7 @@ public class AnimalAI : NetworkBehaviour
             return;
         }
 
-        foreach (var networkObject in FindObjectsOfType<Fusion.NetworkObject>())
+        foreach (var networkObject in FindObjectsByType<Fusion.NetworkObject>())
         {
             if (!networkObject.HasStateAuthority || networkObject.InputAuthority != Runner.LocalPlayer)
             {

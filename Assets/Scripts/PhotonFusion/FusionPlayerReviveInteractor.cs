@@ -200,7 +200,7 @@ public class FusionPlayerReviveInteractor : NetworkBehaviour
 
     private FusionPlayerSurvival FindBestDownedTarget()
     {
-        FusionPlayerSurvival[] survivals = FindObjectsOfType<FusionPlayerSurvival>(true);
+        FusionPlayerSurvival[] survivals = FindObjectsByType<FusionPlayerSurvival>(FindObjectsInactive.Include);
         if (survivals == null || survivals.Length == 0)
         {
             return null;

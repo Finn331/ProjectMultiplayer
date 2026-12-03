@@ -139,7 +139,7 @@ public class KillFeedHUD : MonoBehaviour
 
     private FusionPlayerDeath GetLocalPlayerDeath()
     {
-        Fusion.NetworkRunner runner = FindObjectOfType<Fusion.NetworkRunner>();
+        Fusion.NetworkRunner runner = FindAnyObjectByType<Fusion.NetworkRunner>();
         if (runner == null || runner.LocalPlayer.IsNone)
         {
             return null;

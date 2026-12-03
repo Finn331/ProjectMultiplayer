@@ -31,7 +31,7 @@
         "EnableAdaptivePacketFragmentation": false
     },
     "Network": {
-        "ConnectionTimeout": 10.0,
+        "ConnectionTimeout": 25.0,
         "ConnectionShutdownTime": 1.0,
         "ReliableDataTransferModes": 3
     },

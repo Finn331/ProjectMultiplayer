@@ -10,8 +10,8 @@ public class FusionPlayerSpawner : MonoBehaviour
 
     private void Start()
     {
-        var runner = FindObjectOfType<NetworkRunner>();
-        if (runner != null && runner.IsRunning)
+        var runner = PhotonFusionBootstrap.FindRunningRunner();
+        if (runner != null)
         {
             SpawnLocalPlayer(runner);
         }
@@ -22,7 +22,7 @@ public class FusionPlayerSpawner : MonoBehaviour
         PhotonFusionBootstrap bootstrap = PhotonFusionBootstrap.Instance;
         if (bootstrap == null)
         {
-            bootstrap = FindObjectOfType<PhotonFusionBootstrap>(true);
+            bootstrap = FindAnyObjectByType<PhotonFusionBootstrap>(FindObjectsInactive.Include);
         }
 
         if (bootstrap != null)
@@ -37,7 +37,7 @@ public class FusionPlayerSpawner : MonoBehaviour
         PhotonFusionBootstrap bootstrap = PhotonFusionBootstrap.Instance;
         if (bootstrap == null)
         {
-            bootstrap = FindObjectOfType<PhotonFusionBootstrap>(true);
+            bootstrap = FindAnyObjectByType<PhotonFusionBootstrap>(FindObjectsInactive.Include);
         }
 
         if (bootstrap != null)
@@ -73,7 +73,7 @@ public class FusionPlayerSpawner : MonoBehaviour
         if (localPlayer.IsNone) return;
 
         // Cek apakah player sudah spawn (menghindari double spawn)
-        foreach (var no in FindObjectsOfType<NetworkObject>())
+        foreach (var no in FindObjectsByType<NetworkObject>())
         {
             if (no.HasStateAuthority && no.GetComponent<FusionPlayerMovement>() != null)
             {
@@ -169,7 +169,7 @@ public class FusionPlayerSpawner : MonoBehaviour
 
     private static Vector3 SnapToGround(Vector3 position)
     {
-        Terrain[] terrains = UnityEngine.Object.FindObjectsOfType<Terrain>();
+        Terrain[] terrains = UnityEngine.Object.FindObjectsByType<Terrain>();
         if (terrains == null || terrains.Length == 0)
         {
             return position;
@@ -200,7 +200,7 @@ public class FusionPlayerSpawner : MonoBehaviour
 
     public Transform GetSpawnPoint(PlayerRef player)
     {
-        FusionSpawnPoint[] points = FindObjectsOfType<FusionSpawnPoint>(true);
+        FusionSpawnPoint[] points = FindObjectsByType<FusionSpawnPoint>(FindObjectsInactive.Include);
         if (points == null || points.Length == 0)
         {
             return null;

@@ -54,19 +54,10 @@ public class PlayerSurvivalUI : MonoBehaviour
 
     private void Update()
     {
-        if (survivalSystem == null || !survivalSystem.gameObject.activeInHierarchy)
+        if (survivalSystem == null || !survivalSystem.gameObject.activeInHierarchy || !this.IsOwnedSurvivalSystem(survivalSystem))
         {
             this.ResolveSurvivalSystemBinding();
             return;
-        }
-
-        if (NetworkManager.Singleton != null && NetworkManager.Singleton.IsListening)
-        {
-            NetworkObject networkObject = survivalSystem.GetComponent<NetworkObject>();
-            if (networkObject == null || !networkObject.IsOwner)
-            {
-                this.ResolveSurvivalSystemBinding();
-            }
         }
 
         this.UpdateCriticalFlash();
@@ -316,9 +307,39 @@ public class PlayerSurvivalUI : MonoBehaviour
         this.RefreshBars();
     }
 
+    private bool IsOwnedSurvivalSystem(PlayerSurvivalSystem system)
+    {
+        if (system == null)
+        {
+            return false;
+        }
+
+        var fusionObject = system.GetComponent<Fusion.NetworkObject>();
+        if (fusionObject != null)
+        {
+            if (fusionObject.IsValid)
+            {
+                return fusionObject.HasStateAuthority;
+            }
+
+            if (PhotonFusionBootstrap.FindRunningRunner() != null)
+            {
+                return false;
+            }
+        }
+
+        if (NetworkManager.Singleton != null && NetworkManager.Singleton.IsListening)
+        {
+            NetworkObject networkObject = system.GetComponent<NetworkObject>();
+            return networkObject != null && networkObject.IsOwner;
+        }
+
+        return PhotonFusionBootstrap.FindRunningRunner() == null;
+    }
+
     private PlayerSurvivalSystem FindPreferredSurvivalSystem()
     {
-        PlayerSurvivalSystem[] allSystems = FindObjectsOfType<PlayerSurvivalSystem>(true);
+        PlayerSurvivalSystem[] allSystems = FindObjectsByType<PlayerSurvivalSystem>(FindObjectsInactive.Include);
 
         for (int i = 0; i < allSystems.Length; i++)
         {
@@ -332,6 +353,11 @@ public class PlayerSurvivalUI : MonoBehaviour
             {
                 return allSystems[i];
             }
+        }
+
+        if (PhotonFusionBootstrap.FindRunningRunner() != null)
+        {
+            return null;
         }
 
         if (NetworkManager.Singleton != null && NetworkManager.Singleton.IsListening)
@@ -349,8 +375,10 @@ public class PlayerSurvivalUI : MonoBehaviour
                     return allSystems[i];
                 }
             }
+
+            return null;
         }
 
-        return FindObjectOfType<PlayerSurvivalSystem>(true);
+        return FindAnyObjectByType<PlayerSurvivalSystem>(FindObjectsInactive.Include);
     }
 }

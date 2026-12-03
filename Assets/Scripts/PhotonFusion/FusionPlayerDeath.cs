@@ -259,7 +259,7 @@ public class FusionPlayerDeath : NetworkBehaviour
 
         if (spawner == null)
         {
-            spawner = FindObjectOfType<FusionPlayerSpawner>();
+            spawner = FindAnyObjectByType<FusionPlayerSpawner>();
         }
     }
 }

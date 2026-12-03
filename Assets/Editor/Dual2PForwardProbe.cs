@@ -14,7 +14,7 @@ public static class Dual2PForwardProbe
     [MenuItem("Tools/Run 2P Forward Probe")]
     public static async void Run()
     {
-        var bridges = Object.FindObjectsOfType<FusionFpsSasBridge>(true);
+        var bridges = Object.FindObjectsByType<FusionFpsSasBridge>(FindObjectsInactive.Include);
         File.WriteAllText(LOG, "bridges=" + (bridges != null ? bridges.Length.ToString() : "null") + "\n");
         if (bridges == null || bridges.Length == 0) { File.WriteAllText(LOG, "NO_BRIDGE"); return; }
 

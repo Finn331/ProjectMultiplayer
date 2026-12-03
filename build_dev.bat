@@ -1,6 +1,6 @@
 @echo off
 REM Build dev (wildlife + RawMeat) via Unity batchmode - tidak bergantung MCP session.
-set UNITY="C:\Program Files\Unity\Hub\Editor\2022.3.62f3\Editor\Unity.exe"
+set UNITY="C:\Program Files\Unity\Hub\Editor\6000.5.0f1\Editor\Unity.exe"
 set PROJECT=C:\Users\carlo\OneDrive\Documents\Github Project\Unity\ProjectMultiplayer
 set OUT=%PROJECT%\Builds\DevWildlife
 

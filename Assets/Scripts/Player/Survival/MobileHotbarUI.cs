@@ -42,15 +42,26 @@ public class MobileHotbarUI : MonoBehaviour
     private static MobileHotbarUI activeLocalInstance;
 
     private int selectedSlot = -1;
+    private bool manuallyDeselectedToFists;
+    private int lastSlotTapFrame = -1;
+    private int lastSlotTapIndex = -1;
     private int dragSourceSlot = -1;
     private ItemType? draggedItemType;
     private bool dragEventsInitialized;
     private int lastSelectedSlotBroadcast = int.MinValue;
     private ItemType? lastSelectedItemBroadcast;
 
+    /// <summary>
+    /// Root UI hotbar yang DIBUAT saat runtime. Disimpan supaya bisa dihancurkan bersama komponen ini;
+    /// tanpa ini, slot runtime (yang di-parent ke Canvas scene, bukan ke GameObject ini) akan tertinggal
+    /// sebagai UI yatim saat owner-nya dihancurkan — mis. player sementara di scene menu.
+    /// </summary>
+    private GameObject runtimeHotbarBar;
+
     private int SlotCount => inventory != null ? Mathf.Min(Mathf.Max(1, maxSlots), inventory.HotbarSlotCount) : Mathf.Max(1, maxSlots);
     public int SelectedSlotIndex => selectedSlot;
     public ItemType? SelectedItem => this.GetSlotItem(selectedSlot);
+    public bool IsDeselectedToFists => manuallyDeselectedToFists || selectedSlot < 0 || SelectedItem == null;
 
     private void Awake()
     {
@@ -86,14 +97,21 @@ public class MobileHotbarUI : MonoBehaviour
     /// <summary>Buat slot hotbar runtime (maxSlots tombol) di bawah canvas utama.</summary>
     private void CreateRuntimeHotbarSlots()
     {
-        Canvas canvas = FindObjectOfType<Canvas>();
+        Canvas canvas = FindAnyObjectByType<Canvas>();
         if (canvas == null)
         {
             return;
         }
 
+        // Slot runtime lama (kalau ada) dibuang dulu supaya tidak menumpuk.
+        this.DestroyRuntimeHotbarSlots();
+        slotButtons.Clear();
+        slotIcons.Clear();
+        slotCounts.Clear();
+
         GameObject bar = new GameObject("Hotbar Bar", typeof(RectTransform), typeof(Image));
         bar.transform.SetParent(canvas.transform, false);
+        runtimeHotbarBar = bar;
         var barRect = (RectTransform)bar.transform;
         barRect.anchorMin = new Vector2(0.5f, 0f);
         barRect.anchorMax = new Vector2(0.5f, 0f);
@@ -149,7 +167,10 @@ public class MobileHotbarUI : MonoBehaviour
             countText.gameObject.SetActive(false);
             slotCounts.Add(countText);
 
-            slotButtons.Add(slotObj.GetComponent<Button>());
+            var slotBtn = slotObj.GetComponent<Button>();
+            int capturedSlotIndex = i;
+            slotBtn.onClick.AddListener(() => this.OnSlotTapped(capturedSlotIndex));
+            slotButtons.Add(slotBtn);
         }
 
         Debug.Log($"[MobileHotbarUI] Runtime hotbar dibuat ({count} slot) — scene tidak punya HotbarSlotUI.");
@@ -163,7 +184,7 @@ public class MobileHotbarUI : MonoBehaviour
         slotIcons.Clear();
         slotCounts.Clear();
 
-        HotbarSlotUI[] slots = FindObjectsOfType<HotbarSlotUI>(true);
+        HotbarSlotUI[] slots = FindObjectsByType<HotbarSlotUI>(FindObjectsInactive.Include);
         System.Array.Sort(slots, (a, b) => a.slotIndex.CompareTo(b.slotIndex));
 
         int count = 0;
@@ -231,6 +252,37 @@ public class MobileHotbarUI : MonoBehaviour
         }
 
         this.UnsubscribeInventory();
+        this.DestroyRuntimeHotbarSlots();
+    }
+
+    private void OnDestroy()
+    {
+        this.DestroyRuntimeHotbarSlots();
+    }
+
+    /// <summary>
+    /// Hancurkan UI hotbar hasil pembuatan runtime (lihat runtimeHotbarBar). Aman dipanggil berkali-kali;
+    /// slot yang di-author di scene (Gameplay) tidak tersentuh karena tidak pernah dicatat di sini.
+    /// </summary>
+    private void DestroyRuntimeHotbarSlots()
+    {
+        if (runtimeHotbarBar != null)
+        {
+            if (Application.isPlaying)
+            {
+                Destroy(runtimeHotbarBar);
+            }
+            else
+            {
+                DestroyImmediate(runtimeHotbarBar);
+            }
+
+            runtimeHotbarBar = null;
+        }
+
+        slotButtons.Clear();
+        slotIcons.Clear();
+        slotCounts.Clear();
     }
 
     private void OnValidate()
@@ -244,6 +296,31 @@ public class MobileHotbarUI : MonoBehaviour
     private void Update()
     {
         this.HandleSwipe();
+        this.HandleKeyboardSlotShortcuts();
+    }
+
+    private void HandleKeyboardSlotShortcuts()
+    {
+        if (!this.HasLocalInventoryAuthority())
+        {
+            return;
+        }
+
+        if (Input.GetKeyDown(KeyCode.Alpha0) || Input.GetKeyDown(KeyCode.BackQuote))
+        {
+            this.DeselectToFists();
+            return;
+        }
+
+        int count = Mathf.Min(SlotCount, 9);
+        for (int i = 0; i < count; i++)
+        {
+            if (Input.GetKeyDown(KeyCode.Alpha1 + i))
+            {
+                this.OnSlotTapped(i);
+                return;
+            }
+        }
     }
 
     private void ResolveReferences()
@@ -432,7 +509,46 @@ public class MobileHotbarUI : MonoBehaviour
             return;
         }
 
+        manuallyDeselectedToFists = false;
         selectedSlot = slotIndex;
+        this.Refresh();
+    }
+
+    /// <summary>
+    /// Handler ketukan slot hotbar dari user (UI tap atau tombol 1..5).
+    /// Jika slot yang sudah dipilih &amp; berisi item ditekan lagi (tekan 2 kali), hotbar di-deselect
+    /// sehingga player langsung beralih ke Fists meski seluruh slot hotbar penuh.
+    /// </summary>
+    public void OnSlotTapped(int slotIndex)
+    {
+        if (slotIndex < 0 || slotIndex >= SlotCount)
+        {
+            return;
+        }
+
+        if (Application.isPlaying && lastSlotTapFrame == Time.frameCount && lastSlotTapIndex == slotIndex)
+        {
+            return;
+        }
+        lastSlotTapFrame = Time.frameCount;
+        lastSlotTapIndex = slotIndex;
+
+        if (selectedSlot == slotIndex && this.GetSlotItem(slotIndex) != null)
+        {
+            this.DeselectToFists();
+            return;
+        }
+
+        manuallyDeselectedToFists = false;
+        selectedSlot = slotIndex;
+        this.Refresh();
+    }
+
+    /// <summary>Lepas pilihan hotbar aktif agar player beralih ke Fists.</summary>
+    public void DeselectToFists()
+    {
+        manuallyDeselectedToFists = true;
+        selectedSlot = -1;
         this.Refresh();
     }
 
@@ -742,6 +858,12 @@ public class MobileHotbarUI : MonoBehaviour
         if (selectedSlot >= SlotCount)
         {
             selectedSlot = -1;
+        }
+
+        if (manuallyDeselectedToFists)
+        {
+            selectedSlot = -1;
+            return;
         }
 
         if (selectedSlot >= 0)

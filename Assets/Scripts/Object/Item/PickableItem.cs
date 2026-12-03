@@ -35,7 +35,13 @@ public enum ItemType
     // Disimpan di akhir agar tidak menggeser index item existing
     // (ScriptableObject & SaveData serial pakai index → tambah di akhir = non-breaking).
     Bow,
-    Spear
+    Spear,
+    // === Firearms KINEMATION SAS (disimpan di akhir = non-breaking) ===
+    FirearmMk23Mod0,
+    FirearmAK12,
+    FirearmAK74N,
+    FirearmMk18,
+    FirearmFAL
 }
 
 public class PickableItem : MonoBehaviour

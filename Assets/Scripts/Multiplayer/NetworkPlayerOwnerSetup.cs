@@ -143,7 +143,7 @@ public class NetworkPlayerOwnerSetup : NetworkBehaviour
             return;
         }
 
-        AudioListener[] sceneListeners = FindObjectsOfType<AudioListener>(true);
+        AudioListener[] sceneListeners = FindObjectsByType<AudioListener>(FindObjectsInactive.Include);
         for (int i = 0; i < sceneListeners.Length; i++)
         {
             AudioListener listener = sceneListeners[i];

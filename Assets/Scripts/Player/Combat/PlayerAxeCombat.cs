@@ -4,6 +4,7 @@ using TMPro;
 using UnityEngine;
 using UnityEngine.UI;
 
+[DefaultExecutionOrder(200)]
 public class PlayerAxeCombat : MonoBehaviour
 {
     [Header("References")]
@@ -23,12 +24,15 @@ public class PlayerAxeCombat : MonoBehaviour
     [SerializeField] private Transform rightHandBone;
     [SerializeField] private GameObject fallbackAxePrefab;
     [SerializeField] private string fallbackAxeResourcesPath = "Prefabs/axe";
-    [SerializeField] private Vector3 fallbackAxeLocalPosition = new Vector3(0.0165f, 0.1624f, 0.0275f);
-    [SerializeField] private Vector3 fallbackAxeLocalEuler = new Vector3(84.63104f, 270.00067f, 90.00067f);
-    [SerializeField] private Vector3 fallbackAxeLocalScale = Vector3.one;
+    [SerializeField] private Vector3 fallbackAxeLocalPosition = new Vector3(0.034f, 0.103f, -0.028f);
+    [SerializeField] private Vector3 fallbackAxeLocalEuler = new Vector3(63.000f, 0.000f, 88.854f);
+    [SerializeField] private Vector3 fallbackAxeLocalScale = new Vector3(0.8f, 0.8f, 0.8f);
+    [Tooltip("Offset kapak di tangan kanan saat mode DUA tangan (selaras dengan pegangan kanan 1H supaya tanpa lompatan).")]
+    [SerializeField] private Vector3 twoHandedAxeLocalPosition = new Vector3(0.034f, 0.103f, -0.028f);
+    [SerializeField] private Vector3 twoHandedAxeLocalEuler = new Vector3(63.000f, 0.000f, 88.854f);
 
     [Header("Attack Timing")]
-    [SerializeField] private float attackCooldownSeconds = 0.6f;
+    [SerializeField] private float attackCooldownSeconds = 0.58f;
     [SerializeField] private float hitDelaySeconds = 0.18f;
 
     [Header("Hit Detection")]
@@ -60,6 +64,14 @@ public class PlayerAxeCombat : MonoBehaviour
     [Tooltip("KINEMATION FPSAnimationAsset overlay untuk ayunan kapak (rig SAS). Diputar via FPSPlayablesController.PlayAnimation; override state/trigger legacy.")]
     [SerializeField] private KINEMATION.FPSAnimationFramework.Runtime.Playables.FPSAnimationAsset swingOverlayAsset;
     [SerializeField] private string swingOverlayResourcesPath = "AxeSwing/A_Axe_Swing";
+    [Tooltip("KINEMATION overlay pose memegang kapak dua tangan (rig SAS). Dipasang via IPlayablesController.PlayPose selama kapak dipegang, dilepas via StopAnimation.")]
+    [SerializeField] private KINEMATION.FPSAnimationFramework.Runtime.Playables.FPSAnimationAsset holdOverlayAsset;
+    [SerializeField] private string holdOverlayResourcesPath = "AxeSwing/A_Axe_Hold";
+    [Tooltip("Overlay pose memegang kapak SATU tangan (dipakai bila mode dua tangan dimatikan).")]
+    [SerializeField] private KINEMATION.FPSAnimationFramework.Runtime.Playables.FPSAnimationAsset holdOverlay1HAsset;
+    [SerializeField] private string holdOverlay1HResourcesPath = "AxeSwing/A_Axe_Hold_1H";
+    [Tooltip("false = pose satu tangan (selaras dengan ayunan 1H). true = pose dua tangan di gagang kapak.")]
+    [SerializeField] private bool twoHandedHold = false;
     [SerializeField] private float swingCrossFadeSeconds = 0.08f;
     [SerializeField] private bool forceLocomotionExitFromSwing = true;
     [SerializeField, Range(0.4f, 1f)] private float swingExitNormalizedTime = 0.85f;
@@ -85,7 +97,45 @@ public class PlayerAxeCombat : MonoBehaviour
     [SerializeField] private KeyCode keyboardAttackKey = KeyCode.F;
     [SerializeField] private bool allowKeyboardAttack = true;
 
+    [Header("Rust Feel (Audio, Sway, Camera Punch, VFX)")]
+    [SerializeField] private bool enableRustProceduralFeel = true;
+    [SerializeField] private bool enableWoodChipParticles = true;
+    [SerializeField] private AudioClip swingWhooshClip;
+    [SerializeField] private AudioClip woodHitClip;
+    [SerializeField] private AudioClip fleshHitClip;
+    [SerializeField] private AudioClip drawAxeClip;
+    [SerializeField, Range(0f, 1f)] private float swingWhooshVolume = 0.55f;
+    [SerializeField, Range(0f, 1f)] private float woodHitVolume = 0.85f;
+    [SerializeField, Range(0f, 1f)] private float drawVolume = 0.5f;
+
+    [Header("Wall Clipping Prevention")]
+    [SerializeField] private bool enableWallObstructionPullback = true;
+    [SerializeField] private float wallCheckDistance = 0.72f;
+    [SerializeField] private float wallCheckMinDistance = 0.28f;
+    [SerializeField] private float wallCheckRadius = 0.11f;
+    [SerializeField] private float wallPullbackMeters = 0.15f;
+
     private bool axeEquipped;
+    private bool holdPoseApplied;
+    private bool appliedTwoHandedHold;
+    private bool restoreMaskAfterSwing;
+    private Transform rightShoulderBone;
+    private Demo.Scripts.Runtime.Character.FPSMovement cachedFpsMovement;
+    private AudioSource axeAudioSource;
+    private float equipDrawProgress = 1f;
+    private bool isDrawingAxe;
+    private float locomotionBobPhase;
+    private float sprintCarryWeight;
+    private float wallObstructionWeight;
+    private readonly RaycastHit[] wallCheckHits = new RaycastHit[8];
+    private Vector3 lookSwayAngles;
+    private Vector3 prevCamForward;
+    private bool hasPrevCamForward;
+    private Vector3 armRecoilAngles;
+    private Vector3 cameraPunchAngles;
+    private Vector3 cameraPunchVelocity;
+    private float swingActiveUntilTime;
+    private Material sharedWoodChipMaterial;
     private bool attackButtonBound;
     private float nextAttackTime;
     private int heavySwingStateHash;
@@ -109,6 +159,8 @@ public class PlayerAxeCombat : MonoBehaviour
     private bool suppressFusionEquipNotify;
 
     public bool ControlsBlocked { get; set; }
+    public Vector3 CurrentCameraPunchEuler => cameraPunchAngles;
+    public float CurrentSprintCarryWeight => sprintCarryWeight;
 
     private void Awake()
     {
@@ -121,6 +173,10 @@ public class PlayerAxeCombat : MonoBehaviour
         {
             playerCamera = GetComponentInChildren<Camera>(true);
         }
+
+        cachedFpsMovement = GetComponent<Demo.Scripts.Runtime.Character.FPSMovement>();
+        this.EnsureAxeAudioSource();
+        this.ResolveRustAudioClips();
 
         this.TryAutoDetectAxeReferences();
         if (startAxeEquipped)
@@ -155,6 +211,11 @@ public class PlayerAxeCombat : MonoBehaviour
 
     private void Update()
     {
+        if (this.IsAxeEquipped())
+        {
+            this.EnsureHoldPose();
+        }
+
         if (!this.HasLocalAttackAuthority())
         {
             this.UpdateAttackButtonVisibility(false);
@@ -187,6 +248,68 @@ public class PlayerAxeCombat : MonoBehaviour
         }
     }
 
+    private void LateUpdate()
+    {
+        if (playerCamera == null)
+        {
+            playerCamera = GetComponentInChildren<Camera>(true);
+        }
+
+        bool localAuth = this.HasLocalAttackAuthority();
+        if (localAuth && playerCamera != null && enableRustProceduralFeel)
+        {
+            this.UpdateAndApplyCameraPunch();
+        }
+
+        if (!this.IsAxeEquipped() || twoHandedHold || !localAuth || playerCamera == null)
+        {
+            hasPrevCamForward = false;
+            return;
+        }
+
+        if (rightShoulderBone == null)
+        {
+            Transform searchRoot = animator != null ? animator.transform : transform;
+            rightShoulderBone = this.FindChildTransformByName(searchRoot, "Right_Shoulder");
+        }
+
+        if (rightShoulderBone == null)
+        {
+            return;
+        }
+
+        // Ikuti sudut pitch kamera (menunduk / mendongak) pada bahu kanan agar tangan & bilah kapak
+        // tidak naik/terpotong di tepi atas layar saat melihat ke bawah atau ke atas.
+        Vector3 flatRootFwd = Vector3.ProjectOnPlane(transform.forward, transform.right);
+        Vector3 flatCamFwd = Vector3.ProjectOnPlane(playerCamera.transform.forward, playerCamera.transform.right);
+        if (flatRootFwd.sqrMagnitude >= 0.0001f && flatCamFwd.sqrMagnitude >= 0.0001f)
+        {
+            float camPitch = Vector3.SignedAngle(flatRootFwd.normalized, flatCamFwd.normalized, transform.right);
+            float followAngle = Mathf.Clamp(camPitch * 0.85f, -35f, 45f);
+            if (Mathf.Abs(followAngle) > 0.2f)
+            {
+                rightShoulderBone.rotation = Quaternion.AngleAxis(followAngle, playerCamera.transform.right) * rightShoulderBone.rotation;
+            }
+        }
+
+        if (enableRustProceduralFeel)
+        {
+            this.ApplyRustArmFeelToShoulder();
+        }
+    }
+
+    private Transform FindChildTransformByName(Transform root, string exactName)
+    {
+        if (root == null) return null;
+        if (root.name == exactName) return root;
+        for (int i = 0; i < root.childCount; i++)
+        {
+            Transform found = this.FindChildTransformByName(root.GetChild(i), exactName);
+            if (found != null) return found;
+        }
+        return null;
+    }
+
     public void SetAxeEquipped(bool equipped)
     {
         this.SetAxeEquippedInternal(equipped, notifyFusion: true);
@@ -199,6 +322,7 @@ public class PlayerAxeCombat : MonoBehaviour
 
     private void SetAxeEquippedInternal(bool equipped, bool notifyFusion)
     {
+        bool wasEquipped = axeEquipped;
         axeEquipped = equipped;
         if (equipped)
         {
@@ -217,6 +341,22 @@ public class PlayerAxeCombat : MonoBehaviour
         if (!equipped)
         {
             this.SetDetectedAxeChildrenActive(false);
+        }
+
+        // Pose pegangan dua tangan dipasang selama kapak dipegang, dilepas saat tidak dipegang.
+        if (equipped)
+        {
+            this.ApplyHoldPose();
+            if (!wasEquipped && Application.isPlaying && this.HasLocalAttackAuthority())
+            {
+                this.TriggerEquipDraw();
+            }
+        }
+        else
+        {
+            isDrawingAxe = false;
+            equipDrawProgress = 1f;
+            this.ClearHoldPose();
         }
 
         this.UpdateAttackButtonVisibility();
@@ -277,7 +417,11 @@ public class PlayerAxeCombat : MonoBehaviour
 
         float runtimeCooldown = Mathf.Max(0.05f, attackCooldownSeconds * Mathf.Max(0.1f, runtimeAttackCooldownMultiplier));
         nextAttackTime = Time.time + runtimeCooldown;
+        swingActiveUntilTime = Time.time + 0.58f;
+        isDrawingAxe = false;
+        equipDrawProgress = 1f;
         this.PlaySwingAndScheduleRecovery();
+        this.PlayAxeSound(swingWhooshClip, swingWhooshVolume, 0.88f, 0.96f);
         this.NotifySwingToRemoteClients();
         StartCoroutine(this.ResolveHitAfterDelay());
     }
@@ -304,7 +448,11 @@ public class PlayerAxeCombat : MonoBehaviour
 
         if (this.TryGetHit(out RaycastHit hit))
         {
-            this.ProcessHit(hit);
+            if (this.ProcessHit(hit))
+            {
+                yield break;
+            }
+
             // ProcessHit bisa no-op kalau hit adalah terrain/ground (tanpa marker,
             // TreeChoppable, AnimalAI, atau survival). Terrain-tree assist tetap
             // harus dicoba supaya ayunan menghadap arah pohon tetap menebang.
@@ -334,31 +482,34 @@ public class PlayerAxeCombat : MonoBehaviour
             yield break;
         }
 
+        // Ayunan tidak mengenai target valid: tetap beri recoil udara ringan ala Rust.
+        this.TriggerCameraPunch(isSolidHit: false);
+
         if (logHitDebug)
         {
             Debug.Log("PlayerAxeCombat: serangan tidak kena objek valid.");
         }
     }
 
-    private void ProcessHit(RaycastHit hit)
+    private bool ProcessHit(RaycastHit hit)
     {
         if (hit.collider == null)
         {
-            return;
+            return false;
         }
 
         TerrainTreeColliderMarker terrainTreeMarker = hit.collider.GetComponent<TerrainTreeColliderMarker>();
         if (terrainTreeMarker != null)
         {
-            this.ApplyTerrainTreeHitById(terrainTreeMarker.TreeId, hit.point);
-            return;
+            this.ApplyTerrainTreeHitById(terrainTreeMarker.TreeId, hit.point, hit.normal);
+            return true;
         }
 
         TreeChoppable tree = hit.collider.GetComponentInParent<TreeChoppable>();
         if (tree != null)
         {
-            this.ApplyTreeHit(tree, hit.point);
-            return;
+            this.ApplyTreeHit(tree, hit.point, hit.normal);
+            return true;
         }
 
         AnimalAI animal = hit.collider.GetComponentInParent<AnimalAI>();
@@ -366,7 +517,8 @@ public class PlayerAxeCombat : MonoBehaviour
         {
             float appliedAnimalDamage = Mathf.Max(0f, this.animalDamagePerHit * this.runtimeTreeDamageMultiplier);
             animal.TakeDamage(appliedAnimalDamage);
-            return;
+            this.TriggerImpactFeedback(hit.point, hit.normal, isWoodImpact: false, heavyBreak: false);
+            return true;
         }
 
         PlayerSurvivalSystem targetSurvival = hit.collider.GetComponentInParent<PlayerSurvivalSystem>();
@@ -376,14 +528,19 @@ public class PlayerAxeCombat : MonoBehaviour
             var fusionCombat = GetComponent<FusionPlayerCombat>();
             if (targetSurvival.GetComponent<FusionPlayerSurvival>() != null && fusionCombat != null && fusionCombat.RequestPlayerDamage(targetSurvival.transform.position, appliedPlayerDamage))
             {
-                return;
+                this.TriggerImpactFeedback(hit.point, hit.normal, isWoodImpact: false, heavyBreak: false);
+                return true;
             }
 
             targetSurvival.ApplyDamage(appliedPlayerDamage);
+            this.TriggerImpactFeedback(hit.point, hit.normal, isWoodImpact: false, heavyBreak: false);
+            return true;
         }
+
+        return false;
     }
 
-    private void ApplyTreeHit(TreeChoppable tree, Vector3 hitPoint)
+    private void ApplyTreeHit(TreeChoppable tree, Vector3 hitPoint, Vector3 hitNormal = default)
     {
         if (tree == null || tree.IsDepleted)
         {
@@ -391,6 +548,9 @@ public class PlayerAxeCombat : MonoBehaviour
         }
 
         float appliedTreeDamage = Mathf.Max(0f, treeDamagePerHit * runtimeTreeDamageMultiplier);
+        bool willDeplete = (tree.CurrentHitPoints - appliedTreeDamage) <= 0f;
+        this.TriggerImpactFeedback(hitPoint, hitNormal, isWoodImpact: true, heavyBreak: willDeplete);
+
         var fusionCombat = GetComponent<FusionPlayerCombat>();
         if (fusionCombat != null && fusionCombat.RequestSceneTreeHit(tree.transform.position, appliedTreeDamage))
         {
@@ -498,7 +658,7 @@ public class PlayerAxeCombat : MonoBehaviour
         nearestTree = null;
         hitPoint = default;
 
-        TreeChoppable[] trees = FindObjectsOfType<TreeChoppable>(true);
+        TreeChoppable[] trees = FindObjectsByType<TreeChoppable>(FindObjectsInactive.Include);
         if (trees == null || trees.Length == 0)
         {
             return false;
@@ -556,7 +716,7 @@ public class PlayerAxeCombat : MonoBehaviour
     private bool TryGetTerrainTreeAssist(out TerrainTreeChoppingRegistry.TreeHit hit)
     {
         hit = default;
-        TerrainTreeChoppingRegistry registry = FindObjectOfType<TerrainTreeChoppingRegistry>();
+        TerrainTreeChoppingRegistry registry = FindAnyObjectByType<TerrainTreeChoppingRegistry>();
         if (registry == null)
         {
             return false;
@@ -568,17 +728,20 @@ public class PlayerAxeCombat : MonoBehaviour
         return registry.TryFindBestTreeForChop(origin, direction, distance, terrainTreeAssistForwardDot, out hit);
     }
 
-    private void ApplyTerrainTreeHitById(int treeId, Vector3 hitPoint)
+    private void ApplyTerrainTreeHitById(int treeId, Vector3 hitPoint, Vector3 hitNormal = default)
     {
         float appliedTreeDamage = Mathf.Max(0f, treeDamagePerHit * runtimeTreeDamageMultiplier);
         FusionPlayerCombat fusionCombat = GetComponent<FusionPlayerCombat>();
         Vector3 chopperPosition = transform.position;
 
-        TerrainTreeChoppingRegistry registry = FindObjectOfType<TerrainTreeChoppingRegistry>();
+        TerrainTreeChoppingRegistry registry = FindAnyObjectByType<TerrainTreeChoppingRegistry>();
         if (registry == null || !registry.TryGetTreeHit(treeId, out TerrainTreeChoppingRegistry.TreeHit hit))
         {
             return;
         }
+
+        Vector3 impactPos = hitPoint.sqrMagnitude > 0.0001f ? hitPoint : hit.WorldPosition + (Vector3.up * 1.1f);
+        this.TriggerImpactFeedback(impactPos, hitNormal, isWoodImpact: true, heavyBreak: false);
 
         if (fusionCombat != null && fusionCombat.RequestTerrainTreeHit(hit.TreeId, hit.WorldPosition, chopperPosition, appliedTreeDamage))
         {
@@ -597,12 +760,17 @@ public class PlayerAxeCombat : MonoBehaviour
         FusionPlayerCombat fusionCombat = GetComponent<FusionPlayerCombat>();
         Vector3 chopperPosition = transform.position;
 
+        Vector3 origin = playerCamera != null ? playerCamera.transform.position : this.GetHitOrigin();
+        Vector3 approxPos = hit.WorldPosition + (Vector3.up * 1.15f);
+        Vector3 approxNormal = (origin - approxPos).normalized;
+        this.TriggerImpactFeedback(approxPos, approxNormal, isWoodImpact: true, heavyBreak: false);
+
         if (fusionCombat != null && fusionCombat.RequestTerrainTreeHit(hit.TreeId, hit.WorldPosition, chopperPosition, appliedTreeDamage))
         {
             return;
         }
 
-        TerrainTreeChoppingRegistry registry = FindObjectOfType<TerrainTreeChoppingRegistry>();
+        TerrainTreeChoppingRegistry registry = FindAnyObjectByType<TerrainTreeChoppingRegistry>();
         if (registry != null && registry.TryApplyDamage(hit.TreeId, appliedTreeDamage, out bool depleted, out TerrainTreeChoppingRegistry.TreeHit depletedHit) && depleted)
         {
             registry.TryPlayFallingProxy(depletedHit.TreeId, depletedHit.WorldPosition - chopperPosition);
@@ -662,9 +830,18 @@ public class PlayerAxeCombat : MonoBehaviour
         if (overlayAsset != null)
         {
             var playables = GetComponent<KINEMATION.FPSAnimationFramework.Runtime.Playables.IPlayablesController>();
-            if (playables != null && playables.PlayAnimation(overlayAsset))
+            if (playables != null && playables.IsPlaying())
             {
-                return;
+                if (overlayAsset.mask != null)
+                {
+                    playables.UpdateAvatarMask(overlayAsset.mask);
+                    restoreMaskAfterSwing = true;
+                }
+
+                if (playables.PlayAnimation(overlayAsset))
+                {
+                    return;
+                }
             }
         }
 
@@ -693,6 +870,128 @@ public class PlayerAxeCombat : MonoBehaviour
         }
 
         return swingOverlayAsset;
+    }
+
+    private KINEMATION.FPSAnimationFramework.Runtime.Playables.FPSAnimationAsset ResolveHoldOverlayAsset()
+    {
+        if (twoHandedHold)
+        {
+            if (holdOverlayAsset == null && !string.IsNullOrWhiteSpace(holdOverlayResourcesPath))
+            {
+                holdOverlayAsset = Resources.Load<KINEMATION.FPSAnimationFramework.Runtime.Playables.FPSAnimationAsset>(holdOverlayResourcesPath);
+            }
+
+            return holdOverlayAsset;
+        }
+
+        if (holdOverlay1HAsset == null && !string.IsNullOrWhiteSpace(holdOverlay1HResourcesPath))
+        {
+            holdOverlay1HAsset = Resources.Load<KINEMATION.FPSAnimationFramework.Runtime.Playables.FPSAnimationAsset>(holdOverlay1HResourcesPath);
+        }
+
+        return holdOverlay1HAsset;
+    }
+
+    /// <summary>
+    /// Pilih mode pegangan kapak: true = dua tangan (tangan kiri ikut menggenggam gagang),
+    /// false = satu tangan saja. Overlay yang sedang aktif akan dipasang ulang.
+    /// </summary>
+    public void SetTwoHandedHold(bool twoHanded)
+    {
+        if (twoHandedHold == twoHanded)
+        {
+            return;
+        }
+
+        twoHandedHold = twoHanded;
+        this.ApplyAxeHoldBinding();
+        this.ClearHoldPose();
+
+        if (this.IsAxeEquipped())
+        {
+            this.ApplyHoldPose();
+        }
+    }
+
+    public bool IsTwoHandedHold()
+    {
+        return twoHandedHold;
+    }
+
+    /// <summary>
+    /// Memasang pose memegang kapak pada lapisan pose playables dan mengaktifkan mask lengan yang sesuai
+    /// sehingga animasi badan/kepala/kaki tetap mengikuti locomotion normal.
+    /// </summary>
+    private void ApplyHoldPose()
+    {
+        if (holdPoseApplied && appliedTwoHandedHold == twoHandedHold)
+        {
+            return;
+        }
+
+        var holdAsset = this.ResolveHoldOverlayAsset();
+        if (holdAsset == null)
+        {
+            return;
+        }
+
+        var playables = GetComponent<KINEMATION.FPSAnimationFramework.Runtime.Playables.IPlayablesController>();
+        if (playables != null && playables.IsPlaying() && playables.PlayPose(holdAsset))
+        {
+            playables.UpdateAvatarMask(holdAsset.mask);
+            holdPoseApplied = true;
+            appliedTwoHandedHold = twoHandedHold;
+            restoreMaskAfterSwing = false;
+        }
+    }
+
+    private void ClearHoldPose()
+    {
+        holdPoseApplied = false;
+        restoreMaskAfterSwing = false;
+
+        var playables = GetComponent<KINEMATION.FPSAnimationFramework.Runtime.Playables.IPlayablesController>();
+        if (playables != null && playables.IsPlaying())
+        {
+            playables.StopPose(0.12f);
+            playables.StopAnimation(0.1f);
+            playables.UpdateAvatarMask(null);
+        }
+    }
+
+    /// <summary>
+    /// Menjaga pose & mask tetap sinkron (baik untuk lokal maupun remote, maupun memulihkan
+    /// mask lengan setelah ayunan kapak selesai).
+    /// </summary>
+    private void EnsureHoldPose()
+    {
+        var playables = GetComponent<KINEMATION.FPSAnimationFramework.Runtime.Playables.IPlayablesController>();
+        if (playables == null || !playables.IsPlaying())
+        {
+            return;
+        }
+
+        if (playables.IsAnimationPlaying())
+        {
+            return;
+        }
+
+        if (!holdPoseApplied || !playables.IsPosePlaying() || appliedTwoHandedHold != twoHandedHold)
+        {
+            holdPoseApplied = false;
+            this.ApplyHoldPose();
+            return;
+        }
+
+        if (restoreMaskAfterSwing)
+        {
+            var holdAsset = this.ResolveHoldOverlayAsset();
+            if (holdAsset != null)
+            {
+                playables.UpdateAvatarMask(holdAsset.mask);
+            }
+            restoreMaskAfterSwing = false;
+        }
     }
 
     private void PlaySwingAndScheduleRecovery()
@@ -798,6 +1097,22 @@ public class PlayerAxeCombat : MonoBehaviour
         {
             fusionCombat.RequestSwing();
         }
+    }
+
+    /// <summary>
+    /// Dipanggil oleh <see cref="FusionPlayerCombat"/> di klien remote saat menerima RPC ayunan,
+    /// sehingga animasi tebasan SAS ikut terlihat oleh pemain lain.
+    /// </summary>
+    public void PlayRemoteSwingAnimation()
+    {
+        if (animator == null)
+        {
+            animator = GetComponent<Animator>();
+        }
+
+        this.ResolveRustAudioClips();
+        this.PlayAxeSound(swingWhooshClip, swingWhooshVolume * 0.7f, 0.88f, 0.96f);
+        this.PlaySwingAndScheduleRecovery();
     }
 
     private void CacheAnimationHashes()
@@ -910,7 +1225,7 @@ public class PlayerAxeCombat : MonoBehaviour
 
     private Button FindAttackButton()
     {
-        Button[] buttons = FindObjectsOfType<Button>(true);
+        Button[] buttons = FindObjectsByType<Button>(FindObjectsInactive.Include);
         string keyword = string.IsNullOrWhiteSpace(attackButtonNameContains)
             ? "attack"
             : attackButtonNameContains.ToLowerInvariant();
@@ -992,7 +1307,7 @@ public class PlayerAxeCombat : MonoBehaviour
 
     private Canvas FindCanvasForGameplayUI()
     {
-        Canvas[] canvases = FindObjectsOfType<Canvas>(true);
+        Canvas[] canvases = FindObjectsByType<Canvas>(FindObjectsInactive.Include);
         if (canvases == null || canvases.Length == 0)
         {
             return null;
@@ -1049,6 +1364,8 @@ public class PlayerAxeCombat : MonoBehaviour
                 Transform foundTip = this.FindDeepChildContains(axeRoot, axeTipNameContains);
                 axeTip = foundTip != null ? foundTip : axeRoot;
             }
+
+            this.ApplyAxeHoldBinding();
             return;
         }
 
@@ -1072,6 +1389,8 @@ public class PlayerAxeCombat : MonoBehaviour
             {
                 axeTip = existing;
             }
+
+            this.ApplyAxeHoldBinding();
             return;
         }
 
@@ -1088,13 +1407,37 @@ public class PlayerAxeCombat : MonoBehaviour
 
         GameObject spawned = Instantiate(sourcePrefab, hand);
         spawned.name = "axe";
-        spawned.transform.localPosition = fallbackAxeLocalPosition;
-        spawned.transform.localRotation = Quaternion.Euler(fallbackAxeLocalEuler);
+        spawned.transform.SetLocalPositionAndRotation(fallbackAxeLocalPosition, Quaternion.Euler(fallbackAxeLocalEuler));
         spawned.transform.localScale = fallbackAxeLocalScale;
 
         axeRoot = spawned.transform;
         Transform spawnedTip = this.FindDeepChildContains(axeRoot, axeTipNameContains);
         axeTip = spawnedTip != null ? spawnedTip : axeRoot;
+
+        this.ApplyAxeHoldBinding();
+    }
+
+    /// <summary>
+    /// Pasang offset kapak yang sesuai dengan mode pegangan: dua tangan memakai offset sejajar garis
+    /// buku jari (gagang lewat di dalam kedua kepalan), satu tangan memakai offset tegak standar.
+    /// </summary>
+    private void ApplyAxeHoldBinding()
+    {
+        if (axeRoot == null)
+        {
+            return;
+        }
+
+        if (twoHandedHold)
+        {
+            axeRoot.SetLocalPositionAndRotation(twoHandedAxeLocalPosition, Quaternion.Euler(twoHandedAxeLocalEuler));
+        }
+        else
+        {
+            axeRoot.SetLocalPositionAndRotation(fallbackAxeLocalPosition, Quaternion.Euler(fallbackAxeLocalEuler));
+        }
+
+        axeRoot.localScale = fallbackAxeLocalScale;
     }
 
     private void SetDetectedAxeChildrenActive(bool active)
@@ -1220,5 +1563,298 @@ public class PlayerAxeCombat : MonoBehaviour
         }
 
         return null;
+    }
+
+    private void EnsureAxeAudioSource()
+    {
+        if (axeAudioSource != null)
+        {
+            return;
+        }
+
+        AudioSource[] existing = GetComponents<AudioSource>();
+        if (existing.Length > 0)
+        {
+            // Pakai AudioSource pertama agar index kedua tetap khusus untuk PlayerFootstepAudio.
+            axeAudioSource = existing[0];
+        }
+        else
+        {
+            axeAudioSource = gameObject.AddComponent<AudioSource>();
+        }
+
+        axeAudioSource.playOnAwake = false;
+        axeAudioSource.dopplerLevel = 0f;
+        axeAudioSource.spatialBlend = this.HasLocalAttackAuthority() ? 0.15f : 0.9f;
+    }
+
+    private void ResolveRustAudioClips()
+    {
+        if (swingWhooshClip == null) swingWhooshClip = Resources.Load<AudioClip>("Audio/Axe/Axe_Swing");
+        if (woodHitClip == null) woodHitClip = Resources.Load<AudioClip>("Audio/Axe/Axe_WoodHit");
+        if (fleshHitClip == null) fleshHitClip = Resources.Load<AudioClip>("Audio/Axe/Axe_FleshHit");
+        if (drawAxeClip == null) drawAxeClip = Resources.Load<AudioClip>("Audio/Axe/Axe_Draw");
+    }
+
+    private void PlayAxeSound(AudioClip clip, float volume, float minPitch, float maxPitch)
+    {
+        if (!Application.isPlaying || clip == null || volume <= 0.001f)
+        {
+            return;
+        }
+
+        this.EnsureAxeAudioSource();
+        if (axeAudioSource == null)
+        {
+            return;
+        }
+
+        axeAudioSource.pitch = Random.Range(minPitch, maxPitch);
+        axeAudioSource.PlayOneShot(clip, Mathf.Clamp01(volume));
+    }
+
+    private void TriggerEquipDraw()
+    {
+        equipDrawProgress = 0f;
+        isDrawingAxe = enableRustProceduralFeel;
+        this.PlayAxeSound(drawAxeClip, drawVolume, 0.94f, 1.04f);
+    }
+
+    private void TriggerCameraPunch(bool isSolidHit)
+    {
+        if (!enableRustProceduralFeel)
+        {
+            return;
+        }
+
+        if (isSolidHit)
+        {
+            cameraPunchAngles += new Vector3(2.15f, -1.05f, -2.5f);
+            cameraPunchVelocity += new Vector3(12f, -6f, -14f);
+        }
+        else
+        {
+            cameraPunchAngles += new Vector3(0.55f, -0.28f, -0.65f);
+        }
+    }
+
+    private void TriggerImpactFeedback(Vector3 hitPoint, Vector3 hitNormal, bool isWoodImpact, bool heavyBreak)
+    {
+        if (!Application.isPlaying)
+        {
+            return;
+        }
+
+        this.TriggerCameraPunch(isSolidHit: true);
+        armRecoilAngles = new Vector3(-8.5f, 2.5f, 4.5f);
+
+        if (isWoodImpact)
+        {
+            this.PlayAxeSound(woodHitClip, heavyBreak ? Mathf.Min(1f, woodHitVolume * 1.15f) : woodHitVolume, 0.88f, 1.04f);
+            if (enableWoodChipParticles)
+            {
+                Vector3 normal = hitNormal.sqrMagnitude > 0.0001f
+                    ? hitNormal.normalized
+                    : (playerCamera != null ? -playerCamera.transform.forward : -transform.forward);
+                this.SpawnWoodChipBurst(hitPoint, normal, heavyBreak);
+            }
+        }
+        else
+        {
+            this.PlayAxeSound(fleshHitClip, woodHitVolume, 0.90f, 1.06f);
+        }
+    }
+
+    private void UpdateAndApplyCameraPunch()
+    {
+        float dt = Time.deltaTime;
+        if (dt <= 0f)
+        {
+            return;
+        }
+
+        float decay = Mathf.Exp(-14f * dt);
+        cameraPunchAngles = Vector3.Lerp(Vector3.zero, cameraPunchAngles + (cameraPunchVelocity * dt * 0.15f), decay);
+        cameraPunchVelocity *= decay;
+
+        if (cameraPunchAngles.sqrMagnitude > 0.0001f)
+        {
+            playerCamera.transform.rotation *= Quaternion.Euler(cameraPunchAngles);
+        }
+    }
+
+    private void ApplyRustArmFeelToShoulder()
+    {
+        float dt = Time.deltaTime;
+        if (dt <= 0f)
+        {
+            return;
+        }
+
+        // 1. Equip draw raise (tarik kapak ke atas dari kanan-bawah saat ganti slot)
+        float drawPitch = 0f;
+        float drawYaw = 0f;
+        if (isDrawingAxe)
+        {
+            equipDrawProgress = Mathf.Min(1f, equipDrawProgress + (dt / 0.22f));
+            float inv = 1f - equipDrawProgress;
+            float eased = inv * inv * inv; // cubic ease-out dari bawah ke stance siap
+            drawPitch = 22f * eased;
+            drawYaw = 12f * eased;
+            if (equipDrawProgress >= 1f)
+            {
+                isDrawingAxe = false;
+            }
+        }
+
+        // 2. Look inertia / sway (kapak tertinggal halus saat menoleh cepat lalu kembali mantap)
+        Vector3 camFwd = playerCamera.transform.forward;
+        if (hasPrevCamForward)
+        {
+            float yawDelta = Vector3.SignedAngle(
+                Vector3.ProjectOnPlane(prevCamForward, Vector3.up),
+                Vector3.ProjectOnPlane(camFwd, Vector3.up),
+                Vector3.up);
+            float pitchDelta = Vector3.SignedAngle(
+                Vector3.ProjectOnPlane(prevCamForward, playerCamera.transform.right),
+                Vector3.ProjectOnPlane(camFwd, playerCamera.transform.right),
+                playerCamera.transform.right);
+
+            lookSwayAngles.y = Mathf.Clamp(lookSwayAngles.y - (yawDelta * 0.22f), -4.2f, 4.2f);
+            lookSwayAngles.x = Mathf.Clamp(lookSwayAngles.x - (pitchDelta * 0.22f), -3.5f, 3.5f);
+            lookSwayAngles.z = Mathf.Clamp(lookSwayAngles.z + (yawDelta * 0.18f), -3.5f, 3.5f);
+        }
+        prevCamForward = camFwd;
+        hasPrevCamForward = true;
+        lookSwayAngles = Vector3.Lerp(lookSwayAngles, Vector3.zero, 1f - Mathf.Exp(-10f * dt));
+
+        // 3. Walk bob & Rust PC Sprint Carry (tangan diturunkan miring ke kiri saat lari penuh)
+        bool isSwinging = Time.time < swingActiveUntilTime;
+        float speed = cachedFpsMovement != null ? cachedFpsMovement.MoveVector.magnitude : (hasSpeedParam ? animator.GetFloat(speedParamHash) : 0f);
+        bool isSprinting = !isSwinging && (
+            (cachedFpsMovement != null && cachedFpsMovement.MovementState == Demo.Scripts.Runtime.Character.FPSMovementState.Sprinting)
+            || (hasIsRunningParam && animator != null && animator.GetBool(isRunningParamHash) && speed > 4.2f));
+
+        sprintCarryWeight = Mathf.Lerp(sprintCarryWeight, isSprinting ? 1f : 0f, 1f - Mathf.Exp(-9f * dt));
+
+        float bobWeight = isSwinging ? 0.15f : Mathf.Clamp01(speed / 3.2f);
+        float bobFreq = Mathf.Lerp(6.8f, 10.6f, sprintCarryWeight);
+        locomotionBobPhase += dt * bobFreq * Mathf.Max(0.25f, bobWeight);
+
+        float bobPitch = Mathf.Abs(Mathf.Cos(locomotionBobPhase)) * (isSprinting ? 2.8f : 1.4f) * bobWeight;
+        float bobYaw = Mathf.Sin(locomotionBobPhase) * (isSprinting ? 2.4f : 1.2f) * bobWeight;
+        float bobRoll = Mathf.Sin(locomotionBobPhase) * (isSprinting ? 2.2f : 0.9f) * bobWeight;
+
+        // 4. Blade impact bounce recoil
+        armRecoilAngles = Vector3.Lerp(armRecoilAngles, Vector3.zero, 1f - Mathf.Exp(-15f * dt));
+
+        // 5. Anti-clipping saat berdiri dekat dinding/objek padat (tangan & kapak otomatis menarik masuk)
+        float targetWallWeight = 0f;
+        if (enableWallObstructionPullback && !isSwinging && wallCheckDistance > wallCheckMinDistance)
+        {
+            Vector3 castOrigin = playerCamera.transform.position - (camFwd * 0.08f);
+            float castRange = wallCheckDistance + 0.08f;
+            int hitCount = Physics.SphereCastNonAlloc(
+                castOrigin,
+                wallCheckRadius,
+                camFwd,
+                wallCheckHits,
+                castRange,
+                hittableLayers,
+                QueryTriggerInteraction.Ignore);
+
+            float nearestDist = float.MaxValue;
+            for (int i = 0; i < hitCount; i++)
+            {
+                Collider hitCol = wallCheckHits[i].collider;
+                if (hitCol == null || hitCol.transform.IsChildOf(transform))
+                {
+                    continue;
+                }
+
+                float d = Mathf.Max(0f, wallCheckHits[i].distance - 0.08f);
+                if (d < nearestDist)
+                {
+                    nearestDist = d;
+                }
+            }
+
+            if (nearestDist < wallCheckDistance)
+            {
+                targetWallWeight = Mathf.InverseLerp(wallCheckDistance, wallCheckMinDistance, nearestDist);
+            }
+        }
+        wallObstructionWeight = Mathf.Lerp(wallObstructionWeight, targetWallWeight, 1f - Mathf.Exp(-14f * dt));
+
+        float totalPitch = drawPitch + lookSwayAngles.x + bobPitch + (6.5f * sprintCarryWeight) + armRecoilAngles.x + (26f * wallObstructionWeight);
+        float totalYaw = drawYaw + lookSwayAngles.y + bobYaw - (4.0f * sprintCarryWeight) + armRecoilAngles.y - (24f * wallObstructionWeight);
+        float totalRoll = lookSwayAngles.z + bobRoll + (5.5f * sprintCarryWeight) + armRecoilAngles.z + (16f * wallObstructionWeight);
+
+        Quaternion pitchRot = Quaternion.AngleAxis(totalPitch, playerCamera.transform.right);
+        Quaternion yawRot = Quaternion.AngleAxis(totalYaw, playerCamera.transform.up);
+        Quaternion rollRot = Quaternion.AngleAxis(totalRoll, playerCamera.transform.forward);
+        rightShoulderBone.rotation = rollRot * yawRot * pitchRot * rightShoulderBone.rotation;
+
+        if (wallObstructionWeight > 0.001f && wallPullbackMeters > 0f)
+        {
+            rightShoulderBone.position -= camFwd * (wallPullbackMeters * wallObstructionWeight);
+        }
+    }
+
+    private void SpawnWoodChipBurst(Vector3 hitPoint, Vector3 hitNormal, bool heavyBreak)
+    {
+        if (sharedWoodChipMaterial == null)
+        {
+            Shader s = Shader.Find("Universal Render Pipeline/Particles/Unlit") ?? Shader.Find("Universal Render Pipeline/Unlit");
+            if (s == null)
+            {
+                return;
+            }
+
+            sharedWoodChipMaterial = new Material(s) { name = "WoodChipFXMat" };
+            if (sharedWoodChipMaterial.HasProperty("_BaseColor"))
+            {
+                sharedWoodChipMaterial.SetColor("_BaseColor", new Color(0.66f, 0.44f, 0.22f, 1f));
+            }
+            else
+            {
+                sharedWoodChipMaterial.color = new Color(0.66f, 0.44f, 0.22f, 1f);
+            }
+        }
+
+        var go = new GameObject("AxeWoodChipBurst") { hideFlags = HideFlags.DontSaveInEditor };
+        go.transform.position = hitPoint + (hitNormal * 0.04f);
+        go.transform.rotation = Quaternion.LookRotation(hitNormal);
+
+        var ps = go.AddComponent<ParticleSystem>();
+        ps.Stop(true, ParticleSystemStopBehavior.StopEmittingAndClear);
+        var main = ps.main;
+        main.playOnAwake = false;
+        main.duration = 0.45f;
+        main.loop = false;
+        main.startLifetime = new ParticleSystem.MinMaxCurve(0.25f, 0.45f);
+        main.startSpeed = new ParticleSystem.MinMaxCurve(2.2f, heavyBreak ? 5.2f : 4.0f);
+        main.startSize = new ParticleSystem.MinMaxCurve(0.012f, 0.026f);
+        main.gravityModifier = 1.6f;
+        main.simulationSpace = ParticleSystemSimulationSpace.World;
+        main.startColor = new ParticleSystem.MinMaxGradient(new Color(0.76f, 0.54f, 0.30f, 1f), new Color(0.45f, 0.28f, 0.14f, 1f));
+
+        var shape = ps.shape;
+        shape.shapeType = ParticleSystemShapeType.Cone;
+        shape.angle = 38f;
+        shape.radius = 0.08f;
+
+        var emission = ps.emission;
+        emission.rateOverTime = 0f;
+        emission.SetBursts(new[] { new ParticleSystem.Burst(0f, (short)(heavyBreak ? 24 : 16)) });
+
+        var psr = go.GetComponent<ParticleSystemRenderer>();
+        psr.renderMode = ParticleSystemRenderMode.Stretch;
+        psr.lengthScale = 2.6f;
+        psr.sharedMaterial = sharedWoodChipMaterial;
+        psr.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
+
+        ps.Play();
+        Destroy(go, 0.7f);
     }
 }

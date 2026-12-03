@@ -90,7 +90,7 @@ public class HotbarSlotUI : MonoBehaviour,
         {
             if (hotbar != null)
             {
-                hotbar.SelectSlot(slotIndex);
+                hotbar.OnSlotTapped(slotIndex);
             }
         }
     }

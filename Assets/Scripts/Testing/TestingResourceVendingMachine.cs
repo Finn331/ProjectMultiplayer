@@ -48,7 +48,7 @@ public class TestingResourceVendingMachine : MonoBehaviour
 
     public void OpenForNearestInteractor()
     {
-        PlayerInteractionSystem[] interactors = FindObjectsByType<PlayerInteractionSystem>(FindObjectsInactive.Exclude, FindObjectsSortMode.None);
+        PlayerInteractionSystem[] interactors = FindObjectsByType<PlayerInteractionSystem>(FindObjectsInactive.Exclude);
         PlayerInteractionSystem nearest = null;
         float nearestSqr = 9f;
 
